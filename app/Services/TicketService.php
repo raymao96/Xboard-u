@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Jobs\SendEmailJob;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\TicketMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -13,17 +14,34 @@ use App\Services\Plugin\HookManager;
 
 class TicketService
 {
-    public function reply($ticket, $message, $userId)
+    private TicketAttachmentService $attachmentService;
+
+    public function __construct(?TicketAttachmentService $attachmentService = null)
     {
+        $this->attachmentService = $attachmentService ?? app(TicketAttachmentService::class);
+    }
+
+    public function reply($ticket, $message, $userId, array $attachments = [], bool $allowReopen = false)
+    {
+        $validatedAttachments = $this->attachmentService->validateFiles($attachments);
+        $storedPaths = [];
+
         try {
             DB::beginTransaction();
             $current = Ticket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
             $ticket->setRawAttributes($current->getAttributes(), true);
             $actor = User::find($userId);
-            if (!$actor || $actor->banned || (int) $ticket->status === Ticket::STATUS_CLOSED
-                || ((int) $actor->id !== (int) $ticket->user_id && !$actor->is_admin && !$actor->is_staff)) {
+            if (
+                !$actor
+                || $actor->banned
+                || (!$allowReopen && (int) $ticket->status === Ticket::STATUS_CLOSED)
+                || ((int) $actor->id !== (int) $ticket->user_id && !$actor->is_admin && !$actor->is_staff)
+            ) {
                 DB::rollBack();
                 return false;
+            }
+            if (!empty($validatedAttachments)) {
+                $this->attachmentService->assertTicketAttachmentQuota((int) $current->id, count($validatedAttachments));
             }
             $ticketMessage = TicketMessage::create([
                 'user_id' => $userId,
@@ -38,15 +56,35 @@ class TicketService
             if (!$ticketMessage || !$ticket->save()) {
                 throw new \Exception();
             }
+            if (!empty($validatedAttachments)) {
+                $stored = $this->attachmentService->storeValidatedFiles($validatedAttachments);
+                $storedPaths = $stored['paths'];
+                foreach ($stored['records'] as $record) {
+                    TicketAttachment::create([
+                        'ticket_id' => $ticket->id,
+                        'ticket_message_id' => $ticketMessage->id,
+                        'user_id' => $userId,
+                        'original_name' => $record['original_name'],
+                        'storage_path' => $record['storage_path'],
+                        'mime_type' => $record['mime_type'],
+                        'size' => $record['size'],
+                    ]);
+                }
+            }
             DB::commit();
             return $ticketMessage;
-        } catch (\Exception $e) {
+        } catch (ApiException $e) {
             DB::rollback();
+            $this->attachmentService->cleanupPaths($storedPaths);
+            throw $e;
+        } catch (\Throwable $e) {
+            DB::rollback();
+            $this->attachmentService->cleanupPaths($storedPaths);
             return false;
         }
     }
 
-    public function replyByAdmin($ticketId, $message, $userId): void
+    public function replyByAdmin($ticketId, $message, $userId, array $attachments = []): void
     {
         $actor = User::find($userId);
         if (!$actor || $actor->banned || (!$actor->is_admin && !$actor->is_staff)) {
@@ -54,23 +92,58 @@ class TicketService
         }
         $ticket = Ticket::where('id', $ticketId)->first();
         if (!$ticket) {
-            throw new ApiException('工单不存在');
+            throw new ApiException(__('Ticket does not exist'));
         }
-        $ticketMessage = $this->reply($ticket, $message, $userId);
+        $isClosed = (int) $ticket->status === Ticket::STATUS_CLOSED;
+        if ($isClosed && Ticket::where('status', Ticket::STATUS_OPENING)
+            ->where('user_id', $ticket->user_id)
+            ->where('id', '!=', $ticket->id)
+            ->exists()) {
+            throw new ApiException(__('There are other unresolved tickets'));
+        }
+        $ticketMessage = $this->reply($ticket, (string) $message, $userId, $attachments, $isClosed);
         if (!$ticketMessage) {
-            throw new ApiException('工单回复失败');
+            throw new ApiException(__('Ticket reply failed'));
+        }
+        if ($isClosed) {
+            $ticket->status = Ticket::STATUS_OPENING;
+            $ticket->save();
         }
         HookManager::call('ticket.reply.admin.after', [$ticket, $ticketMessage]);
-        $this->sendEmailNotify($ticket, $ticketMessage);
+        $this->sendEmailNotify($ticket, $ticketMessage, count($attachments));
     }
 
-    public function createTicket($userId, $subject, $level, $message)
+    public function openByAdmin($ticketId): void
     {
+        $ticket = Ticket::where('id', $ticketId)->first();
+        if (!$ticket) {
+            throw new ApiException(__('Ticket does not exist'));
+        }
+        if ((int) $ticket->status !== Ticket::STATUS_CLOSED) {
+            throw new ApiException(__('Ticket is not closed'));
+        }
+        if (Ticket::where('status', Ticket::STATUS_OPENING)
+            ->where('user_id', $ticket->user_id)
+            ->where('id', '!=', $ticket->id)
+            ->exists()) {
+            throw new ApiException(__('There are other unresolved tickets'));
+        }
+        $ticket->status = Ticket::STATUS_OPENING;
+        if (!$ticket->save()) {
+            throw new ApiException(__('Ticket open failed'));
+        }
+    }
+
+    public function createTicket($userId, $subject, $level, $message, array $attachments = [])
+    {
+        $validatedAttachments = $this->attachmentService->validateFiles($attachments);
+        $storedPaths = [];
+
         try {
             DB::beginTransaction();
             if (Ticket::where('status', 0)->where('user_id', $userId)->lockForUpdate()->first()) {
                 DB::rollBack();
-                throw new ApiException('存在未关闭的工单');
+                throw new ApiException(__('There are other unresolved tickets'));
             }
             $ticket = Ticket::create([
                 'user_id' => $userId,
@@ -80,7 +153,7 @@ class TicketService
                 'last_reply_user_id' => $userId,
             ]);
             if (!$ticket) {
-                throw new ApiException('工单创建失败');
+                throw new ApiException(__('Failed to open ticket'));
             }
             $ticketMessage = TicketMessage::create([
                 'user_id' => $userId,
@@ -89,34 +162,102 @@ class TicketService
             ]);
             if (!$ticketMessage) {
                 DB::rollBack();
-                throw new ApiException('工单消息创建失败');
+                throw new ApiException(__('Failed to create ticket message'));
+            }
+            if (!empty($validatedAttachments)) {
+                $stored = $this->attachmentService->storeValidatedFiles($validatedAttachments);
+                $storedPaths = $stored['paths'];
+                foreach ($stored['records'] as $record) {
+                    TicketAttachment::create([
+                        'ticket_id' => $ticket->id,
+                        'ticket_message_id' => $ticketMessage->id,
+                        'user_id' => $userId,
+                        'original_name' => $record['original_name'],
+                        'storage_path' => $record['storage_path'],
+                        'mime_type' => $record['mime_type'],
+                        'size' => $record['size'],
+                    ]);
+                }
             }
             DB::commit();
             return $ticket;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+            $this->attachmentService->cleanupPaths($storedPaths);
             throw $e;
         }
     }
 
     // 半小时内不再重复通知
-    private function sendEmailNotify(Ticket $ticket, TicketMessage $ticketMessage)
+    private function sendEmailNotify(Ticket $ticket, TicketMessage $ticketMessage, int $attachmentCount = 0)
     {
         $user = User::find($ticket->user_id);
+        $isTw = PlanService::isTWUser($user);
+
         $cacheKey = 'ticket_sendEmailNotify_' . $ticket->user_id;
         if (!Cache::get($cacheKey)) {
             Cache::put($cacheKey, 1, 1800);
-            SendEmailJob::dispatch([
+
+            $subject = $isTw ? '您的問題有新回覆' : '您的工单得到了回复';
+            $labelSubject = $isTw ? '主題' : '主题';
+            $labelReply = $isTw ? '回覆內容' : '回复内容';
+            $rawMessage = (string) $ticketMessage->message;
+            $attachments = $ticketMessage->attachments()
+                ->whereNull('pruned_at')
+                ->orderBy('id')
+                ->get();
+
+            $imageTags = [];
+            $inlineImages = [];
+            foreach ($attachments as $attachment) {
+                $ext = $attachment->mime_type === 'image/png' ? 'png' : 'jpg';
+                $cid = 'ticket-attachment-' . $attachment->id . '.' . $ext;
+                $escapedCid = e($cid);
+                $escapedName = e($attachment->original_name);
+                $imageTags[] = '<div style="margin-top:12px;"><img src="cid:' . $escapedCid . '" alt="' . $escapedName . '" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #e4e4e7;display:block;" /></div>';
+                $inlineImages[] = [
+                    'disk' => TicketAttachmentService::DISK,
+                    'path' => (string) $attachment->storage_path,
+                    'cid' => $cid,
+                    'mime_type' => (string) $attachment->mime_type,
+                ];
+            }
+
+            $templateValue = [
+                'name' => admin_setting('app_name', 'XBoard'),
+                'url' => admin_setting('app_url'),
+            ];
+
+            $jobParams = [
                 'email' => $user->email,
-                'subject' => '您在' . admin_setting('app_name', 'XBoard') . '的工单得到了回复',
+                'subject' => $subject,
                 'template_name' => 'notify',
-                'template_value' => [
-                    'name' => admin_setting('app_name', 'XBoard'),
-                    'url' => admin_setting('app_url'),
-                    'content_mode' => 'text',
-                    'content' => "主题：{$ticket->subject}\r\n回复内容：{$ticketMessage->message}"
-                ]
-            ]);
+            ];
+
+            if (!empty($imageTags)) {
+                $escapedSubject = e((string) $ticket->subject);
+                $escapedMessage = str_replace(["\r\n", "\r", "\n"], '<br>', e($rawMessage));
+                $replyLine = trim($rawMessage) === ''
+                    ? "{$labelReply}："
+                    : "{$labelReply}：{$escapedMessage}";
+                $templateValue['content_mode'] = 'html';
+                $templateValue['content'] = "{$labelSubject}：{$escapedSubject}<br>{$replyLine}" . implode('', $imageTags);
+                $jobParams['inline_images'] = $inlineImages;
+            } else {
+                $contentMessage = $rawMessage;
+                if ($attachmentCount > 0) {
+                    if (trim($contentMessage) === '') {
+                        $contentMessage = $isTw ? '[圖片附件]' : '[图片附件]';
+                    } else {
+                        $contentMessage .= $isTw ? ' [附圖片]' : ' [附图片]';
+                    }
+                }
+                $templateValue['content_mode'] = 'text';
+                $templateValue['content'] = "{$labelSubject}：{$ticket->subject}\r\n{$labelReply}：{$contentMessage}";
+            }
+
+            $jobParams['template_value'] = $templateValue;
+            SendEmailJob::dispatch($jobParams);
         }
     }
 }

@@ -68,6 +68,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { formatBytes, formatTimestamp } from '@/lib/format';
+import { getProtocolMeta } from '@/lib/serverPresets';
 
 function isMachineOnline(lastSeenAt: number | null | undefined): boolean {
   if (!lastSeenAt) return false;
@@ -327,7 +328,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.online')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.online}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-foreground">
             <CheckCircle2 className="h-4 w-4" />
           </span>
         </div>
@@ -337,7 +338,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.offline')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.offline}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground">
             <CircleOff className="h-4 w-4" />
           </span>
         </div>
@@ -347,7 +348,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.highLoad')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.highLoad}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-foreground">
             <AlertTriangle className="h-4 w-4" />
           </span>
         </div>
@@ -451,7 +452,7 @@ export default function ServerMachinePage() {
             ))}
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[920px] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">
@@ -513,7 +514,7 @@ export default function ServerMachinePage() {
                   return (
                     <tr key={machine.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
                           <span className="font-mono text-xs text-muted-foreground">
                             #{machine.id}
                           </span>
@@ -525,20 +526,20 @@ export default function ServerMachinePage() {
                           )}
                         </div>
                         {machine.notes && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">{machine.notes}</p>
+                          <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground" title={machine.notes}>{machine.notes}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              online ? 'bg-emerald-500' : 'bg-muted-foreground/40'
+                              online ? 'bg-emerald-500' : 'bg-rose-500'
                             }`}
                           />
                           <span
                             className={
                               online
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-foreground'
                                 : 'text-muted-foreground'
                             }
                           >
@@ -551,10 +552,10 @@ export default function ServerMachinePage() {
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         {load ? (
                           <div className="space-y-1 text-xs">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 whitespace-nowrap">
                               <span>CPU {Number(load.cpu ?? 0).toFixed(1)}%</span>
                               <span>
                                 MEM {memPct}% ({formatBytes(load.mem?.used)})
@@ -585,7 +586,7 @@ export default function ServerMachinePage() {
                           {machine.servers_count}
                         </Button>
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                         {machine.last_seen_at
                           ? formatTimestamp(machine.last_seen_at)
                           : t('serverMachine.neverSeen')}
@@ -654,7 +655,7 @@ export default function ServerMachinePage() {
 
       {/* Create / Edit Machine Dialog matching Xboard-u compact 448px modal */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-[448px]">
+        <DialogContent className={createdResult ? 'max-w-xl' : 'max-w-[448px]'}>
           <DialogHeader>
             <DialogTitle>
               {createdResult
@@ -690,7 +691,7 @@ export default function ServerMachinePage() {
                 <Label>{t('serverMachine.installCommand')}</Label>
                 <Textarea
                   readOnly
-                  rows={4}
+                  rows={6}
                   value={createdResult.install_command}
                   className="font-mono text-xs"
                 />
@@ -767,7 +768,7 @@ export default function ServerMachinePage() {
 
       {/* Install Command Dialog */}
       <Dialog open={Boolean(installMachine)} onOpenChange={(o) => !o && setInstallMachine(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {t('serverMachine.installCommand')} — {installMachine?.name}
@@ -780,9 +781,9 @@ export default function ServerMachinePage() {
             <div className="space-y-3">
               <Textarea
                 readOnly
-                rows={4}
+                rows={8}
                 value={installCmdQuery.data?.command ?? ''}
-                className="font-mono text-xs"
+                className="min-h-[180px] font-mono text-xs"
               />
               <div className="flex justify-end gap-2">
                 <Button
@@ -854,6 +855,21 @@ export default function ServerMachinePage() {
           </DialogHeader>
           {machineNodesQuery.isLoading ? (
             <Skeleton className="h-32 w-full" />
+          ) : machineNodesQuery.isError ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 py-8 text-center">
+              <div className="flex items-center gap-2 text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{t('serverMachine.linkedNodesLoadError')}</span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void machineNodesQuery.refetch()}
+              >
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                {t('common.retry')}
+              </Button>
+            </div>
           ) : (machineNodesQuery.data ?? []).length === 0 ? (
             <div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
               {t('serverMachine.noLinkedNodes')}
@@ -870,18 +886,26 @@ export default function ServerMachinePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {(machineNodesQuery.data ?? []).map((n) => (
-                    <tr key={n.id}>
-                      <td className="px-3 py-2 font-mono text-xs">#{n.id}</td>
-                      <td className="px-3 py-2 font-medium">{n.name}</td>
-                      <td className="px-3 py-2">
-                        <Badge variant="outline">{n.type}</Badge>
-                      </td>
-                      <td className="px-3 py-2 font-mono text-xs">
-                        {n.host}:{n.port}
-                      </td>
-                    </tr>
-                  ))}
+                  {(machineNodesQuery.data ?? []).map((n) => {
+                    const meta = getProtocolMeta(n.type);
+                    return (
+                      <tr key={n.id}>
+                        <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">#{n.id}</td>
+                        <td className="whitespace-nowrap px-3 py-2 font-medium">{n.name}</td>
+                        <td className="whitespace-nowrap px-3 py-2">
+                          <Badge
+                            variant={meta ? 'default' : 'outline'}
+                            className={meta?.badgeClass}
+                          >
+                            {meta?.label ?? n.type}
+                          </Badge>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+                          {n.host}:{n.port}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

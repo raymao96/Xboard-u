@@ -42,6 +42,10 @@
     "sortHintPayment": "Drag payment methods to sort, then click save",
     "sortHintNotice": "Drag notices to sort, then click save",
     "sortHintKnowledge": "Drag articles to sort, then click save",
+    "unsavedChangesTitle": "Unsaved Changes",
+    "unsavedChangesDesc": "You have unsaved changes. Are you sure you want to discard them and close?",
+    "unsavedReplyDesc": "You have an unsent reply draft or pending attachments. Discard and close?",
+    "discardChanges": "Discard Changes",
     "markdown": {
       "edit": "Edit",
       "split": "Split",
@@ -81,7 +85,8 @@
       "preset3Months": "3 Months",
       "preset6Months": "6 Months",
       "preset1Year": "1 Year"
-    }
+    },
+    "clear": "Clear"
   },
   "http": {
     "notLoggedIn": "Please sign in first",
@@ -249,7 +254,13 @@
   },
   "config": {
     "subtitle": "Manage site settings, security, subscriptions, templates, mail and bots",
-    "templateState": {"default": "Using bundled default", "custom": "Using custom template", "fallback_default": "Using default until the error is fixed", "reset": "Restore default", "pending": "Save to restore the default"},
+    "templateState": {
+      "default": "Using bundled default",
+      "custom": "Using custom template",
+      "fallback_default": "Using default until the error is fixed",
+      "reset": "Restore default",
+      "pending": "Save to restore the default"
+    },
     "subscribeTemplateDesc": "Use $ placeholders to configure subscription templates. See the <guide>subscription template placeholder guide</guide>.",
     "mailTemplatesTitle": "Mail Templates",
     "mailTemplatesDesc": "Customize verification, notification, expiry, traffic and login email templates",
@@ -290,7 +301,10 @@
       "trialHour": "Trial Hours",
       "forceHttps": "Force HTTPS",
       "stopRegister": "Disable Registration",
-      "ticketMustWait": "Wait for Staff Reply on Tickets"
+      "ticketMustWait": "Wait for Staff Reply on Tickets",
+      "frontendUrlCn": "CN Frontend URL",
+      "frontendUrlTw": "TW Frontend URL",
+      "frontendUrlHint": "Used for TW/CN domain routing and bilingual email links. Falls back to App URL when empty."
     },
     "safe": {
       "securePathHint": "After changing the admin path, reload the panel using the new path.",
@@ -376,7 +390,9 @@
     "app": {
       "version": "Version",
       "downloadUrl": "Download URL"
-    }
+    },
+    "mailThemeCn": "Simplified Chinese (default)",
+    "mailThemeTw": "Traditional Chinese (default_tw)"
   },
   "payment": {
     "subtitle": "Configure payment gateways, fees, ordering and callback URLs",
@@ -641,7 +657,7 @@
     "routesHint": "Native kernel routing rules array. Sing-box uses action/outbound; Xray uses outboundTag.",
     "multiplexHint": "Multiplex multiple streams over a single TCP connection to reduce handshake latency.",
     "dialogDescription": "Supports 11 protocols, transport customization, HY2 port hopping, and CDN split.",
-    "searchPlaceholder": "Search node name, host, ID, or tags...",
+    "searchPlaceholder": "Search name, host, ID...",
     "empty": "No nodes found",
     "allProtocols": "All Protocols",
     "allGroups": "All Groups",
@@ -780,7 +796,8 @@
     "addRow": "Add Row",
     "outboundsHint": "Native Xray / sing-box outbound JSON array.",
     "inboundTagLabel": "Inbound Tag",
-    "enableMultiplex": "Enable Multiplex"
+    "enableMultiplex": "Enable Multiplex",
+    "monthlyTraffic": "Monthly Traffic"
   },
   "plan": {
     "pageTitle": "Plans",
@@ -840,8 +857,9 @@
   "order": {
     "pageSubtitle": "View and manage user orders, manual assignments, payments, and commissions",
     "create": "Assign Order",
-    "searchPlaceholder": "Search trade no, email, callback...",
+    "searchPlaceholder": "Search order number...",
     "allTypes": "All Types",
+    "allPeriods": "All Periods",
     "allStatuses": "All Statuses",
     "allCommissions": "All Commissions",
     "onlyCommission": "Commission Only",
@@ -900,7 +918,14 @@
       "three_year_price": "Three Yearly",
       "onetime_price": "One-time",
       "reset_price": "Traffic Reset"
-    }
+    },
+    "userRemarks": "User Remarks",
+    "remarksEmpty": "No remarks",
+    "paymentMethod": "Payment Method",
+    "paymentManual": "Manual",
+    "paymentFree": "Free",
+    "paymentDeleted": "Deleted",
+    "paymentEmpty": "Unspecified"
   },
   "coupon": {
     "pageSubtitle": "Create and manage discount coupons and batch export codes",
@@ -920,6 +945,11 @@
     "limitUse": "Total Limit",
     "limitUsePerUser": "Per User Limit",
     "validity": "Validity",
+    "expired": "Expired {{days}}d ago",
+    "notStarted": "Starts in {{days}}d",
+    "remaining": "{{days}}d left",
+    "startTime": "Start time",
+    "endTime": "End time",
     "empty": "No coupons found",
     "batchCount": "Batch Generate Count",
     "batchCountPlaceholder": "Leave blank for single coupon (downloads CSV if set)",
@@ -1064,6 +1094,7 @@
     "userOrders": "User Orders",
     "userInvites": "Invited Users",
     "userTrafficLogs": "Traffic Usage Logs",
+    "userTickets": "User Tickets",
     "trafficLogs": {
       "title": "Traffic Usage Logs",
       "subtitle": "#{{id}} · {{email}}",
@@ -1077,7 +1108,12 @@
       "total": "Total",
       "empty": "No traffic usage records",
       "loadError": "Failed to load traffic usage records",
-      "retry": "Retry"
+      "retry": "Retry",
+      "dailySummary": "Daily Summary",
+      "dailySummaryHint": "Grouped by dates on this page (↑/↓ actual, total billed)",
+      "nodeCount": "{{count}} nodes",
+      "nodeName": "Node",
+      "legacyNode": "Legacy summary"
     },
     "deleteTitle": "Delete User",
     "deleteDesc": "Permanently delete user \"{{email}}\" and their data?",
@@ -1173,6 +1209,7 @@
     "dialogDescription": "Publish or edit a knowledge base article in Markdown",
     "searchPlaceholder": "Search article title or category...",
     "allCategories": "All Categories",
+    "allLanguages": "All Languages",
     "status": "Status",
     "title": "Title",
     "titlePlaceholder": "Enter article title",
@@ -1231,6 +1268,36 @@
       "pending": "Pending",
       "replied": "Replied",
       "closed": "Closed"
-    }
+    },
+    "visibility": {
+      "normal": "Normal",
+      "hidden": "Hidden",
+      "all": "All"
+    },
+    "hiddenBadge": "Hidden user",
+    "hideUserTickets": "Hide user tickets",
+    "unhideUserTickets": "Unhide user tickets",
+    "viewOrders": "View Orders",
+    "viewTrafficLogs": "Traffic Logs",
+    "userTickets": "User Tickets",
+    "currentTicket": "Current",
+    "userTicketsTitle": "Past Tickets",
+    "userTicketsSubtitle": "User #{{id}} · {{email}}",
+    "currentTicketBadge": "Current",
+    "sidebarScopeList": "Ticket List",
+    "sidebarScopeUser": "This User",
+    "hideSuccess": "User tickets hidden",
+    "unhideSuccess": "User tickets unhidden",
+    "reopenTicket": "Reopen",
+    "openSuccess": "Ticket reopened",
+    "addImage": "Add image",
+    "attachmentLimitHint": "JPG/PNG, up to 3 images, total ≤ 10MB (paste supported)",
+    "attachmentInvalidType": "Only JPG and PNG images are supported",
+    "attachmentMaxCount": "Up to {{max}} images per reply",
+    "attachmentMaxSize": "Total image size cannot exceed 10MB",
+    "openOriginalImage": "Open original image",
+    "userTicketsLoadError": "Failed to load user tickets",
+    "discardDraftTitle": "Discard unsent reply?",
+    "discardDraftDesc": "You have unsent text or pending images in the current ticket. Switching to \"{{subject}}\" will discard them."
   }
 }

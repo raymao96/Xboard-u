@@ -191,6 +191,10 @@ class UserService
     {
         $user = new User();
 
+        // 1. 判定註冊來源域名並標記 TW / CN
+        $requestHost = $data['host'] ?? request()?->getHost() ?? '';
+        $user->remarks = PlanService::isTWHost($requestHost) ? 'TW' : 'CN';
+
         // 基本信息
         $user->email = $data['email'];
         $user->password = Hash::make($data['password'] ?? $user->email);

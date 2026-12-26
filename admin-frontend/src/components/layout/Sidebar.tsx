@@ -57,22 +57,22 @@ function SidebarGroup({
   }
 
   return (
-    <Collapsible.Root open={open} onOpenChange={setOpen} className="space-y-0.5">
+    <Collapsible.Root open={open} onOpenChange={setOpen} className="space-y-1">
       <Collapsible.Trigger
         className={cn(
-          'flex w-full items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium tracking-wide transition-colors cursor-pointer',
+          'flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13.5px] font-medium tracking-wide transition-colors cursor-pointer',
           hasActiveChild
             ? 'text-foreground'
             : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
         )}
       >
         <span className="flex items-center gap-2.5">
-          <GroupIcon className="h-4 w-4 shrink-0" />
+          <GroupIcon className="h-[17px] w-[17px] shrink-0" />
           <span>{t(group.titleKey)}</span>
         </span>
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
       </Collapsible.Trigger>
-      <Collapsible.Content className="space-y-0.5 pl-3">
+      <Collapsible.Content className="space-y-1 pl-3.5">
         {group.children.map((child) => {
           const Icon = child.icon;
           return (
@@ -82,14 +82,14 @@ function SidebarGroup({
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors',
+                  'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
                   isActive
                     ? 'bg-primary text-primary-foreground font-medium shadow-xs'
                     : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )
               }
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-[17px] w-[17px] shrink-0" />
               <span className="truncate">{t(child.titleKey)}</span>
             </NavLink>
           );
@@ -121,33 +121,33 @@ function SidebarContent({
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div
         className={cn(
-          'flex h-14 items-center border-b border-sidebar-border px-3',
+          'flex h-14 items-center border-b border-sidebar-border px-4',
           collapsed ? 'justify-center' : 'justify-between',
         )}
       >
         <NavLink to="/" onClick={onNavigate} className="flex items-center gap-2.5 overflow-hidden">
           {logo ? (
-            <img src={logo} alt={title} className="h-7 w-7 rounded-md object-contain shrink-0" />
+            <img src={logo} alt={title} className="h-8 w-8 rounded-lg object-contain shrink-0" />
           ) : (
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
               {(title || 'X').slice(0, 1).toUpperCase()}
             </div>
           )}
-          {!collapsed && <span className="truncate text-sm font-semibold tracking-tight">{title}</span>}
+          {!collapsed && <span className="truncate text-[15px] font-semibold tracking-tight">{title}</span>}
         </NavLink>
         {showCloseButton && (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-md p-1 text-muted-foreground hover:bg-sidebar-accent cursor-pointer lg:hidden"
+            className="rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent cursor-pointer lg:hidden"
             aria-label={t('common.close')}
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 space-y-1.5 overflow-y-auto px-2.5 py-3">
+      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
         {ADMIN_NAVIGATION.map((item) => {
           if (isNavGroup(item)) {
             return (
@@ -194,21 +194,21 @@ function SidebarContent({
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+                  'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )
               }
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-[17px] w-[17px] shrink-0" />
               <span className="truncate">{t(item.titleKey)}</span>
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border px-3 py-2.5 text-xs text-muted-foreground">
+      <div className="border-t border-sidebar-border px-3.5 py-2.5 text-xs text-muted-foreground">
         {collapsed ? (
           <Tooltip delayDuration={150}>
             <TooltipTrigger asChild>
@@ -251,7 +251,7 @@ export function Sidebar() {
       <aside
         className={cn(
           'hidden shrink-0 border-r border-sidebar-border transition-all duration-200 lg:block',
-          collapsed ? 'w-16' : 'w-60',
+          collapsed ? 'w-16' : 'w-[252px]',
         )}
       >
         <SidebarContent collapsed={collapsed} />
@@ -263,7 +263,7 @@ export function Sidebar() {
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-64 border-r border-sidebar-border bg-sidebar shadow-xl">
+          <aside className="relative z-10 w-[82vw] max-w-[320px] border-r border-sidebar-border bg-sidebar shadow-xl">
             <SidebarContent
               collapsed={false}
               showCloseButton

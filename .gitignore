@@ -35,3 +35,8 @@ compose.split.yaml
 /admin-frontend/node_modules
 /admin-frontend/dist
 /admin-frontend/.env.local
+/user-frontend/node_modules
+/user-frontend/dist
+/user-frontend/.env.local
+/public/assets/admin/
+/theme/Xboard/assets/

@@ -217,14 +217,14 @@ export default function ServerGroupPage() {
               ) : (
                 pagedGroups.map((group) => (
                   <tr key={group.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                       #{group.id}
                     </td>
-                    <td className="px-4 py-3 font-medium">{group.name}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium">{group.name}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge variant="secondary">{group.users_count}</Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge variant="outline">{group.server_count}</Badge>
                     </td>
                     <td className="border-l px-4 py-3 text-right">

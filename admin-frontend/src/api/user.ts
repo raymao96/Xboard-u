@@ -155,6 +155,8 @@ export async function destroyUser(id: number): Promise<boolean> {
 export interface UserTrafficStatItem {
   id: number;
   user_id: number;
+  server_id?: number | null;
+  server_name?: string | null;
   u: number;
   d: number;
   server_rate: number | string;
@@ -164,19 +166,37 @@ export interface UserTrafficStatItem {
   updated_at?: number;
 }
 
+export interface UserDailyTrafficTotal {
+  u: number;
+  d: number;
+  total: number;
+  count: number;
+}
+
 /** Fetch paginated per-user daily/monthly traffic usage logs from admin stat endpoint. */
 export async function fetchUserTrafficStats(params: {
   user_id: number;
   page: number;
   pageSize: number;
-}): Promise<{ data: UserTrafficStatItem[]; total: number }> {
+}): Promise<{
+  data: UserTrafficStatItem[];
+  total: number;
+  daily_totals: Record<string, UserDailyTrafficTotal>;
+}> {
   const res = await adminApiRequest<UserTrafficStatItem[]>('/stat/getStatUser', {
     method: 'GET',
     params,
   });
+  const extra = res as unknown as {
+    daily_totals?: Record<string, UserDailyTrafficTotal>;
+  };
   return {
     data: Array.isArray(res.data) ? res.data : [],
     total: res.total ?? 0,
+    daily_totals:
+      extra.daily_totals && typeof extra.daily_totals === 'object'
+        ? extra.daily_totals
+        : {},
   };
 }
 

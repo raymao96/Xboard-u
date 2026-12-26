@@ -204,4 +204,39 @@ class CommissionSettlementTest extends TestCase
         $this->assertSame(150, (int) $top->fresh()->balance);
         $this->assertSame(300, (int) $order->commission_log()->sum('get_amount'));
     }
+
+    public function test_zero_commission_completed_order_is_ignored_by_check_commission_and_blocked_from_manual_update(): void
+    {
+        $this->settings(['commission_auto_check_enable' => 1]);
+        $inviter = $this->inviter();
+        $inviter->update(['is_admin' => true]);
+        $order = $this->order($inviter);
+        $order->update([
+            'commission_status' => 0,
+            'commission_balance' => 0,
+        ]);
+        Order::where('id', $order->id)->update([
+            'updated_at' => strtotime('-4 day', time()),
+        ]);
+
+        $this->artisan('check:commission')->assertSuccessful();
+        $this->assertSame(0, (int) $order->fresh()->commission_status);
+        $this->assertSame(0, CommissionLog::count());
+        $this->assertSame(0, (int) $inviter->fresh()->commission_balance);
+
+        $order->update(['commission_status' => 1]);
+        $this->artisan('check:commission')->assertSuccessful();
+        $this->assertSame(1, (int) $order->fresh()->commission_status);
+        $this->assertSame(0, CommissionLog::count());
+        $this->assertSame(0, (int) $inviter->fresh()->commission_balance);
+
+        $order->update(['commission_status' => 0]);
+        Sanctum::actingAs($inviter);
+        $endpoint = '/api/v2/' . hash('crc32b', config('app.key')) . '/order/update';
+        $this->postJson($endpoint, [
+            'trade_no' => $order->trade_no,
+            'commission_status' => 1,
+        ])->assertStatus(409);
+        $this->assertSame(0, (int) $order->fresh()->commission_status);
+    }
 }

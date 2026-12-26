@@ -15,6 +15,7 @@ export interface KnowledgeSummaryItem {
   id: number;
   title: string;
   category: string;
+  language?: string;
   show: boolean | number;
   updated_at: number;
 }

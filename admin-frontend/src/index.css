@@ -3,40 +3,40 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f8f5ef;
-  --foreground: #211d18;
-  --card: #fffdf9;
-  --card-foreground: #211d18;
-  --popover: #fffdf9;
-  --popover-foreground: #211d18;
-  --primary: #25211c;
-  --primary-foreground: #fcfaf6;
-  --secondary: #efeae0;
-  --secondary-foreground: #26221c;
-  --muted: #f2ede3;
-  --muted-foreground: #6b6357;
-  --accent: #eae3d5;
-  --accent-foreground: #211d18;
-  --destructive: #d94343;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #ddd5c7;
-  --input: #cec3b2;
-  --input-bg: #fffefb;
-  --ring: #5a7fa8;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --input-bg: #ffffff;
+  --ring: #a1a1aa;
   --radius: 0.5rem;
-  --sidebar: #f4efe6;
-  --sidebar-foreground: #211d18;
-  --sidebar-border: #dfd7c9;
-  --sidebar-accent: #e9e2d4;
-  --sidebar-accent-foreground: #211d18;
-  --xb-surface: #fffdf9;
-  --xb-heading: #f8f4ec;
-  --xb-panel: #f7f3ea;
-  --xb-raised: #efe9dc;
-  --xb-accent-soft: #eef4fb;
-  --xb-border-accent: #c5d5ea;
-  --xb-accent: #2c5b96;
-  --xb-scrollbar: #c4b8a5;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #09090b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #09090b;
+  --xb-surface: #ffffff;
+  --xb-heading: #fafafa;
+  --xb-panel: #f4f4f5;
+  --xb-raised: #f4f4f5;
+  --xb-accent-soft: #f4f4f5;
+  --xb-border-accent: #d4d4d8;
+  --xb-accent: #18181b;
+  --xb-scrollbar: #d4d4d8;
 }
 
 .dark {
@@ -115,6 +115,9 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  }
+  table th {
+    white-space: nowrap;
   }
 }
 

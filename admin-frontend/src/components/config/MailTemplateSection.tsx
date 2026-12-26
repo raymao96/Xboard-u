@@ -10,6 +10,7 @@ import {
   saveMailTemplate,
   testMailTemplate,
   type MailTemplateDetail,
+  type MailTemplateTheme,
 } from '@/api/config';
 import { CodeEditor } from '@/components/shared/CodeEditor';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -33,6 +34,7 @@ export function MailTemplateSection() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
+  const [theme, setTheme] = useState<MailTemplateTheme>('default');
   const [editing, setEditing] = useState<MailTemplateDetail | null>(null);
   const [subject, setSubject] = useState('');
   const [content, setContent] = useState('');
@@ -40,12 +42,12 @@ export function MailTemplateSection() {
   const [resetTarget, setResetTarget] = useState<string | null>(null);
 
   const listQuery = useQuery({
-    queryKey: ['admin-mail-templates'],
-    queryFn: listMailTemplates,
+    queryKey: ['admin-mail-templates', theme],
+    queryFn: () => listMailTemplates(theme),
   });
 
   const openEditor = async (name: string) => {
-    const detail = await getMailTemplate(name);
+    const detail = await getMailTemplate(name, theme);
     setEditing(detail);
     setSubject(detail.subject);
     setContent(detail.content);
@@ -55,27 +57,27 @@ export function MailTemplateSection() {
   const saveMutation = useMutation({
     mutationFn: () => {
       if (!editing) return Promise.resolve(false);
-      return saveMailTemplate({ name: editing.name, subject, content });
+      return saveMailTemplate({ name: editing.name, theme, subject, content });
     },
     onSuccess: () => {
       toast.success(t('common.saveSuccess'));
       setEditing(null);
-      void queryClient.invalidateQueries({ queryKey: ['admin-mail-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-mail-templates', theme] });
     },
   });
 
   const resetMutation = useMutation({
-    mutationFn: (name: string) => resetMailTemplate(name),
+    mutationFn: (name: string) => resetMailTemplate(name, theme),
     onSuccess: () => {
       toast.success(t('config.mailTemplateResetSuccess'));
       setResetTarget(null);
       setEditing(null);
-      void queryClient.invalidateQueries({ queryKey: ['admin-mail-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-mail-templates', theme] });
     },
   });
 
   const testMutation = useMutation({
-    mutationFn: (name: string) => testMailTemplate({ name }),
+    mutationFn: (name: string) => testMailTemplate({ name, theme }),
     onSuccess: () => {
       toast.success(t('config.mailTestSent'));
     },
@@ -87,9 +89,24 @@ export function MailTemplateSection() {
 
   return (
     <Card>
-      <CardHeader className="border-b px-6 py-4">
-        <CardTitle className="text-base">{t('config.mailTemplatesTitle')}</CardTitle>
-        <CardDescription>{t('config.mailTemplatesDesc')}</CardDescription>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
+        <div className="space-y-1">
+          <CardTitle className="text-base">{t('config.mailTemplatesTitle')}</CardTitle>
+          <CardDescription>{t('config.mailTemplatesDesc')}</CardDescription>
+        </div>
+        <Tabs
+          value={theme}
+          onValueChange={(v) => {
+            setTheme(v as MailTemplateTheme);
+            setEditing(null);
+            setResetTarget(null);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="default">{t('config.mailThemeCn')}</TabsTrigger>
+            <TabsTrigger value="default_tw">{t('config.mailThemeTw')}</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </CardHeader>
       <CardContent className="p-6">
         {listQuery.isLoading ? (

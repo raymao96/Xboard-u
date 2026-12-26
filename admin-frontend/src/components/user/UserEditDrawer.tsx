@@ -164,7 +164,7 @@ export function UserEditDrawer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="left-auto right-0 top-0 flex h-dvh w-full max-w-[460px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-l bg-[var(--xb-surface)] p-0 sm:rounded-none">
+      <DialogContent className="left-auto right-0 top-0 flex h-dvh w-full max-w-[540px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-l bg-[var(--xb-surface)] p-0 sm:rounded-none">
         <DialogHeader className="shrink-0 border-b bg-[var(--xb-heading)] px-6 py-4">
           <DialogTitle className="text-base">
             {t('nav.userManage')} #{user?.id}
@@ -175,12 +175,12 @@ export function UserEditDrawer({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.email')}</Label>
+              <Label className="text-sm">{t('userManage.email')}</Label>
               <Input value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.inviteUserEmail')}</Label>
+              <Label className="text-sm">{t('userManage.inviteUserEmail')}</Label>
               <Input
                 value={inviteUserEmail}
                 onChange={(e) => setInviteUserEmail(e.target.value)}
@@ -189,7 +189,7 @@ export function UserEditDrawer({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.password')}</Label>
+              <Label className="text-sm">{t('userManage.password')}</Label>
               <Input
                 type="password"
                 value={password}
@@ -200,12 +200,12 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.balance')}</Label>
+                <Label className="text-sm">{t('userManage.balance')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     step="0.01"
-                    className="pr-7 font-mono text-xs"
+                    className="pr-7 font-mono text-sm"
                     value={balance}
                     onChange={(e) => setBalance(e.target.value)}
                   />
@@ -215,12 +215,12 @@ export function UserEditDrawer({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.commissionBalance')}</Label>
+                <Label className="text-sm">{t('userManage.commissionBalance')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     step="0.01"
-                    className="pr-7 font-mono text-xs"
+                    className="pr-7 font-mono text-sm"
                     value={commissionBalance}
                     onChange={(e) => setCommissionBalance(e.target.value)}
                   />
@@ -233,13 +233,13 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.usedUpload')}</Label>
+                <Label className="text-sm">{t('userManage.usedUpload')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     min={0}
                     step="any"
-                    className="pr-9 font-mono text-xs"
+                    className="pr-9 font-mono text-sm"
                     value={uGb}
                     onChange={(e) => {
                       setUGb(e.target.value);
@@ -252,13 +252,13 @@ export function UserEditDrawer({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.usedDownload')}</Label>
+                <Label className="text-sm">{t('userManage.usedDownload')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     min={0}
                     step="any"
-                    className="pr-9 font-mono text-xs"
+                    className="pr-9 font-mono text-sm"
                     value={dGb}
                     onChange={(e) => {
                       setDGb(e.target.value);
@@ -273,13 +273,13 @@ export function UserEditDrawer({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.totalTrafficGb')}</Label>
+              <Label className="text-sm">{t('userManage.totalTrafficGb')}</Label>
               <div className="relative flex items-center">
                 <Input
                   type="number"
                   min={0}
                   step="any"
-                  className="pr-9 font-mono text-xs"
+                  className="pr-9 font-mono text-sm"
                   value={transferGb}
                   onChange={(e) => {
                     setTransferGb(e.target.value);
@@ -293,7 +293,7 @@ export function UserEditDrawer({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.expiredAt')}</Label>
+              <Label className="text-sm">{t('userManage.expiredAt')}</Label>
               <DateTimePicker
                 value={expiredAt}
                 onChange={setExpiredAt}
@@ -337,7 +337,7 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('order.plan')}</Label>
+                <Label className="text-sm">{t('order.plan')}</Label>
                 <Select value={planId} onValueChange={setPlanId}>
                   <SelectTrigger>
                     <SelectValue />
@@ -353,7 +353,7 @@ export function UserEditDrawer({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.accountStatus')}</Label>
+                <Label className="text-sm">{t('userManage.accountStatus')}</Label>
                 <Select value={banned} onValueChange={setBanned}>
                   <SelectTrigger>
                     <SelectValue />
@@ -367,7 +367,7 @@ export function UserEditDrawer({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.commissionType')}</Label>
+              <Label className="text-sm">{t('userManage.commissionType')}</Label>
               <Select value={commissionType} onValueChange={setCommissionType}>
                 <SelectTrigger>
                   <SelectValue />
@@ -382,13 +382,13 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.commissionRate')}</Label>
+                <Label className="text-sm">{t('userManage.commissionRate')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     min={0}
                     max={100}
-                    className="pr-7 font-mono text-xs"
+                    className="pr-7 font-mono text-sm"
                     value={commissionRate}
                     onChange={(e) => setCommissionRate(e.target.value)}
                     placeholder={t('userManage.followSystem')}
@@ -399,13 +399,13 @@ export function UserEditDrawer({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.discount')}</Label>
+                <Label className="text-sm">{t('userManage.discount')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     min={0}
                     max={100}
-                    className="pr-7 font-mono text-xs"
+                    className="pr-7 font-mono text-sm"
                     value={discount}
                     onChange={(e) => setDiscount(e.target.value)}
                     placeholder="0"
@@ -419,12 +419,12 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.speedLimit')}</Label>
+                <Label className="text-sm">{t('plan.speedLimit')}</Label>
                 <div className="relative flex items-center">
                   <Input
                     type="number"
                     min={0}
-                    className="pr-12 font-mono text-xs"
+                    className="pr-12 font-mono text-sm"
                     value={speedLimit}
                     onChange={(e) => setSpeedLimit(e.target.value)}
                     placeholder={t('plan.unlimited')}
@@ -435,11 +435,11 @@ export function UserEditDrawer({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.deviceLimit')}</Label>
+                <Label className="text-sm">{t('plan.deviceLimit')}</Label>
                 <Input
                   type="number"
                   min={0}
-                  className="font-mono text-xs"
+                  className="font-mono text-sm"
                   value={deviceLimit}
                   onChange={(e) => setDeviceLimit(e.target.value)}
                   placeholder={t('plan.unlimited')}
@@ -449,17 +449,17 @@ export function UserEditDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex items-center justify-between rounded-lg border bg-[var(--xb-panel)] px-3 py-2">
-                <Label className="text-xs">{t('userManage.isAdmin')}</Label>
+                <Label className="text-sm">{t('userManage.isAdmin')}</Label>
                 <Switch checked={isAdmin} onCheckedChange={setIsAdmin} />
               </div>
               <div className="flex items-center justify-between rounded-lg border bg-[var(--xb-panel)] px-3 py-2">
-                <Label className="text-xs">{t('userManage.isStaff')}</Label>
+                <Label className="text-sm">{t('userManage.isStaff')}</Label>
                 <Switch checked={isStaff} onCheckedChange={setIsStaff} />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.remarks')}</Label>
+              <Label className="text-sm">{t('userManage.remarks')}</Label>
               <Textarea
                 rows={3}
                 value={remarks}

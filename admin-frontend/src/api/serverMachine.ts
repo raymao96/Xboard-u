@@ -51,7 +51,7 @@ export interface MachineLoadHistoryItem {
 
 export async function fetchServerMachines(): Promise<ServerMachineItem[]> {
   const res = await adminApiRequest<ServerMachineItem[]>('/server/machine/fetch');
-  return res.data || [];
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 export async function saveServerMachine(payload: {
@@ -101,7 +101,7 @@ export async function getMachineNodes(machine_id: number): Promise<MachineNodeIt
   const res = await adminApiRequest<MachineNodeItem[]>('/server/machine/nodes', {
     params: { machine_id },
   });
-  return res.data || [];
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 export async function getMachineHistory(
@@ -112,5 +112,5 @@ export async function getMachineHistory(
   const res = await adminApiRequest<MachineLoadHistoryItem[]>('/server/machine/history', {
     params: { machine_id, range_hours, limit },
   });
-  return res.data || [];
+  return Array.isArray(res.data) ? res.data : [];
 }

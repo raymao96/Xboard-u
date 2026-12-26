@@ -4,7 +4,9 @@ namespace App\Http\Controllers\V2\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
+use App\Models\TicketHiddenUser;
 use App\Models\User;
+use App\Services\TicketAttachmentService;
 use App\Services\TicketService;
 use App\Support\AdminListQuery;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,6 +23,20 @@ class TicketController extends Controller
         }
     }
 
+    private function formatMessagesWithAttachments($messages): array
+    {
+        return $messages->map(function ($msg) {
+            $data = $msg->toArray();
+            $data['attachments'] = $msg->relationLoaded('attachments')
+                ? $msg->attachments
+                    ->map(fn ($attachment) => $attachment->toAttachmentPayload())
+                    ->values()
+                    ->all()
+                : [];
+            return $data;
+        })->values()->all();
+    }
+
     /**
      * Summary of fetchTicketById
      * @param \Illuminate\Http\Request $request
@@ -28,13 +44,14 @@ class TicketController extends Controller
      */
     private function fetchTicketById(Request $request)
     {
-        $ticket = Ticket::with('messages', 'user')->find($request->input('id'));
+        $ticket = Ticket::with(['messages.attachments', 'user'])->withExists('hiddenUser as is_hidden')->find($request->input('id'));
 
         if (!$ticket) {
             return $this->fail([400202, '工单不存在']);
         }
         $ticket->messages->each(fn($msg) => $msg->setRelation('ticket', $ticket));
         $result = $ticket->toArray();
+        $result['messages'] = $this->formatMessagesWithAttachments($ticket->messages);
         $result['user'] = UserController::transformUserData($ticket->user);
 
         return $this->success($result);
@@ -47,7 +64,10 @@ class TicketController extends Controller
      */
     private function fetchTickets(Request $request)
     {
+        $request->validate(['visibility' => 'sometimes|in:normal,hidden,all']);
         $ticketModel = Ticket::with('user')
+            ->withExists('hiddenUser as is_hidden')
+            ->adminVisibility($request->input('visibility', 'normal'))
             ->when($request->has('status'), function ($query) use ($request) {
                 $query->where('status', $request->input('status'));
             })
@@ -82,20 +102,42 @@ class TicketController extends Controller
         ]);
     }
 
+    public function visibility(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => 'required|integer|exists:v2_user,id',
+            'hidden' => 'required|boolean',
+        ]);
+
+        if ($data['hidden']) {
+            TicketHiddenUser::firstOrCreate(['user_id' => $data['user_id']]);
+        } else {
+            TicketHiddenUser::where('user_id', $data['user_id'])->delete();
+        }
+
+        return $this->success(true);
+    }
+
     public function reply(Request $request)
     {
         $request->validate([
             'id' => 'required|numeric',
-            'message' => 'required|string'
+            'message' => 'nullable|string'
         ], [
             'id.required' => '工单ID不能为空',
-            'message.required' => '消息不能为空'
         ]);
+        $rawMessage = $request->input('message');
+        $message = is_string($rawMessage) ? $rawMessage : '';
+        $attachments = app(TicketAttachmentService::class)->extractFiles($request);
+        if (trim($message) === '' && empty($attachments)) {
+            return $this->fail([422, '消息或图片不能同时为空']);
+        }
         $ticketService = new TicketService();
         $ticketService->replyByAdmin(
             $request->input('id'),
-            $request->input('message'),
-            $request->user()->id
+            $message,
+            $request->user()->id,
+            $attachments
         );
         return $this->success(true);
     }
@@ -119,19 +161,33 @@ class TicketController extends Controller
         }
     }
 
+    public function open(Request $request)
+    {
+        $request->validate([
+            'id' => 'required|numeric'
+        ], [
+            'id.required' => '工单ID不能为空'
+        ]);
+        $ticketService = new TicketService();
+        $ticketService->openByAdmin($request->input('id'));
+        return $this->success(true);
+    }
+
     public function show($ticketId)
     {
         $ticket = Ticket::with([
             'user',
             'messages' => function ($query) {
-                $query->with(['user']);
+                $query->with(['attachments']);
             }
         ])->findOrFail($ticketId);
 
         $ticket->messages->each(fn($msg) => $msg->setRelation('ticket', $ticket));
+        $result = $ticket->toArray();
+        $result['messages'] = $this->formatMessagesWithAttachments($ticket->messages);
 
         return response()->json([
-            'data' => $ticket
+            'data' => $result
         ]);
     }
 }

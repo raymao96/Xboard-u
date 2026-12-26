@@ -9,6 +9,7 @@ use App\Models\Server;
 use App\Models\Stat;
 use App\Models\StatServer;
 use App\Models\StatUser;
+use App\Models\StatUserServer;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\ServerService;
@@ -35,11 +36,14 @@ class StatController extends Controller
         return $this->success($this->service->getRanking($data['type'], (int) ($data['limit'] ?? 20)));
     }
 
-    private function trafficTotals(?int $start, int $now): array
+    private function trafficTotals(?int $start, int $now, bool $activeServersOnly = false): array
     {
         $query = StatServer::query();
         if ($start !== null) {
             $query->where('record_at', '>=', $start)->where('record_at', '<', $now);
+        }
+        if ($activeServersOnly) {
+            $query->whereIn('server_id', Server::select('id'));
         }
         $totals = $query->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')->first();
         return [
@@ -61,7 +65,7 @@ class StatController extends Controller
             'onlineDevices' => $online->devices ?: 0,
             'onlineUsers' => (int) $online->online_users,
             'todayTraffic' => $this->trafficTotals($todayStart, $now),
-            'monthTraffic' => $this->trafficTotals($monthStart, $now),
+            'monthTraffic' => $this->trafficTotals($monthStart, $now, activeServersOnly: true),
             'totalTraffic' => $this->trafficTotals(null, $now),
         ];
     }
@@ -78,7 +82,7 @@ class StatController extends Controller
                 'month_register_total' => User::where('created_at', '>=', strtotime(date('Y-m-1')))
                     ->where('created_at', '<', time())
                     ->count(),
-                'ticket_pending_total' => Ticket::where('status', 0)
+                'ticket_pending_total' => Ticket::adminVisibility()->where('status', 0)
                     ->count(),
                 'commission_pending_total' => Order::where('commission_status', 0)
                     ->where('invite_user_id', '!=', NULL)
@@ -241,14 +245,72 @@ class StatController extends Controller
         ]);
 
         $pageSize = $request->input('pageSize', 10);
-        $records = StatUser::orderBy('record_at', 'DESC')
-            ->where('user_id', $request->input('user_id'))
+        $userId = $request->input('user_id');
+        $useLegacy = false;
+        $records = StatUserServer::with('server:id,name')
+            ->where('user_id', $userId)
+            ->orderByDesc('record_at')
+            ->orderByDesc('id')
             ->paginate($pageSize);
 
-        $data = $records->items();
+        if ($records->total() === 0) {
+            $useLegacy = true;
+            $records = StatUser::where('user_id', $userId)
+                ->orderByDesc('record_at')
+                ->orderByDesc('id')
+                ->paginate($pageSize)
+                ->through(fn (StatUser $record) => $record->toArray() + [
+                    'server_id' => null,
+                    'server_name' => null,
+                ]);
+        } else {
+            $records->through(function (StatUserServer $record) {
+                $name = $record->server?->name ?: "Node #{$record->server_id}";
+
+                return $record->unsetRelation('server')->toArray() + ['server_name' => $name];
+            });
+        }
+
+        $items = $records->items();
+        $dailyTotals = [];
+        $recordAts = array_values(array_unique(array_filter(
+            array_column($items, 'record_at'),
+            fn ($v) => $v !== null
+        )));
+
+        if (!empty($recordAts)) {
+            $modelClass = $useLegacy ? StatUser::class : StatUserServer::class;
+            $dailyRows = $modelClass::where('user_id', $userId)
+                ->whereIn('record_at', $recordAts)
+                ->get(['record_at', 'u', 'd', 'server_rate']);
+
+            $grouped = [];
+            foreach ($dailyRows as $row) {
+                $key = (string) $row->record_at;
+                if (!isset($grouped[$key])) {
+                    $grouped[$key] = ['u' => 0.0, 'd' => 0.0, 'total' => 0, 'count' => 0];
+                }
+                $rate = (float) $row->server_rate;
+                $grouped[$key]['u'] += $rate > 0 ? $row->u / $rate : (float) $row->u;
+                $grouped[$key]['d'] += $rate > 0 ? $row->d / $rate : (float) $row->d;
+                $grouped[$key]['total'] += (int) $row->u + (int) $row->d;
+                $grouped[$key]['count']++;
+            }
+
+            foreach ($grouped as $key => $totals) {
+                $dailyTotals[$key] = [
+                    'u' => (int) round($totals['u']),
+                    'd' => (int) round($totals['d']),
+                    'total' => $totals['total'],
+                    'count' => $totals['count'],
+                ];
+            }
+        }
+
         return [
-            'data' => $data,
+            'data' => $items,
             'total' => $records->total(),
+            'daily_totals' => $dailyTotals,
         ];
     }
 
@@ -354,7 +416,7 @@ class StatController extends Controller
         $dayIncomeGrowth = $yesterdayIncome > 0 ? round(($todayIncome - $yesterdayIncome) / $yesterdayIncome * 100, 1) : 0;
 
         // 获取待处理工单和佣金数据
-        $ticketPendingTotal = Ticket::where('status', 0)->count();
+        $ticketPendingTotal = Ticket::adminVisibility()->where('status', 0)->count();
         $commissionPendingTotal = Order::where('commission_status', 0)
             ->where('invite_user_id', '!=', NULL)
             ->whereIn('status', [Order::STATUS_COMPLETED])

@@ -180,7 +180,11 @@ class RegisterService
 
         $email = User::normalizeEmail((string) $request->input('email'));
         $inviteCode = $request->input('invite_code');
-        $data = ['email' => $email, 'password' => $request->input('password')];
+        $data = [
+            'email' => $email,
+            'password' => $request->input('password'),
+            'host' => $request->getHost(),
+        ];
 
         // 创建用户
         $userService = app(UserService::class);

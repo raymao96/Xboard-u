@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Jobs\SendEmailJob;
 use App\Models\User;
+use App\Services\PlanService;
 use App\Utils\CacheKey;
 use Illuminate\Support\Facades\Cache;
 
@@ -37,13 +38,14 @@ class MailLinkService
             return [false, [429, __('Sending frequently, please try again later')]];
         }
         $redirectUrl = LoginTicket::loginPath(LoginTicket::issue($user, 300), $redirect);
-        if (admin_setting('app_url')) {
-            $link = admin_setting('app_url') . $redirectUrl;
+        $frontendUrl = PlanService::getFrontendUrl(PlanService::isTWUser($user));
+        if ($frontendUrl !== '') {
+            $link = $frontendUrl . $redirectUrl;
         } else {
             $link = url($redirectUrl);
         }
 
-        $this->sendMailLinkEmail($user, $link);
+        $this->sendMailLinkEmail($user, $link, $frontendUrl);
 
         return [true, true];
     }
@@ -55,7 +57,7 @@ class MailLinkService
      * @param string $link 登录链接
      * @return void
      */
-    private function sendMailLinkEmail(User $user, string $link): void
+    private function sendMailLinkEmail(User $user, string $link, string $frontendUrl = ''): void
     {
         SendEmailJob::dispatch([
             'email' => $user->email,
@@ -66,7 +68,7 @@ class MailLinkService
             'template_value' => [
                 'name' => admin_setting('app_name', 'XBoard'),
                 'link' => $link,
-                'url' => admin_setting('app_url')
+                'url' => $frontendUrl !== '' ? $frontendUrl : admin_setting('app_url')
             ]
         ]);
     }

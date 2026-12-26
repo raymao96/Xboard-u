@@ -14,7 +14,7 @@ export interface ServerRouteItem {
 
 export async function fetchServerRoutes(): Promise<ServerRouteItem[]> {
   const res = await adminApiRequest<ServerRouteItem[]>('/server/route/fetch');
-  return res.data || [];
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 export async function saveServerRoute(payload: {

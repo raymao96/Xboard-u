@@ -378,7 +378,7 @@ export function AdvancedSettingsDialog({
                       variant="outline"
                       className={
                         localCdn.enabled
-                          ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px]'
+                          ? 'border-border bg-secondary text-foreground text-[10px]'
                           : 'text-[10px] text-muted-foreground'
                       }
                     >
@@ -410,7 +410,7 @@ export function AdvancedSettingsDialog({
                     <div className="grid grid-cols-1 items-center gap-3 rounded-lg border bg-[var(--xb-panel)] p-4 sm:grid-cols-[1fr_20px_0.7fr_20px_1fr]">
                       <div>
                         <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <i className="inline-block h-1.5 w-1.5 rounded-full bg-sky-500" />
+                          <i className="inline-block h-1.5 w-1.5 rounded-full bg-foreground/70" />
                           {t('serverNode.outerClient')}
                         </span>
                         <strong className="mt-1 block break-all font-mono text-xs">
@@ -437,7 +437,7 @@ export function AdvancedSettingsDialog({
 
                       <div>
                         <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <i className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          <i className="inline-block h-1.5 w-1.5 rounded-full bg-foreground" />
                           {t('serverNode.innerServer')}
                         </span>
                         <strong className="mt-1 block break-all font-mono text-xs">
@@ -450,7 +450,7 @@ export function AdvancedSettingsDialog({
                     </div>
 
                     {isReality && (
-                      <div className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                      <div className="rounded-md border border-border bg-muted px-3.5 py-2.5 text-xs text-foreground">
                         {t('serverNode.realityCdnWarning')}
                       </div>
                     )}
@@ -486,11 +486,11 @@ export function AdvancedSettingsDialog({
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-sm text-muted-foreground">
                           {t('serverNode.originHost')}
                         </Label>
                         <Input
-                          className="h-10 font-mono text-xs"
+                          className="h-10 font-mono text-sm"
                           value={localCdn.server.host}
                           onChange={(e) =>
                             setLocalCdn({
@@ -504,11 +504,11 @@ export function AdvancedSettingsDialog({
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                          <Label className="text-xs text-muted-foreground">
+                          <Label className="text-sm text-muted-foreground">
                             {t('serverNode.originPort')}
                           </Label>
                           <Input
-                            className="h-10 font-mono text-xs"
+                            className="h-10 font-mono text-sm"
                             value={String(localCdn.server.port ?? '')}
                             onChange={(e) =>
                               setLocalCdn({
@@ -520,11 +520,11 @@ export function AdvancedSettingsDialog({
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs text-muted-foreground">
+                          <Label className="text-sm text-muted-foreground">
                             {t('serverNode.originServerPort')}
                           </Label>
                           <Input
-                            className="h-10 font-mono text-xs"
+                            className="h-10 font-mono text-sm"
                             value={String(localCdn.server.server_port ?? '')}
                             onChange={(e) =>
                               setLocalCdn({
@@ -567,7 +567,7 @@ export function AdvancedSettingsDialog({
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="cert-mode" className="text-xs text-muted-foreground">
+                  <Label htmlFor="cert-mode" className="text-sm text-muted-foreground">
                     {t('serverNode.certMode')}
                   </Label>
                   <Select
@@ -594,11 +594,11 @@ export function AdvancedSettingsDialog({
                 </div>
                 {certMode !== 'none' && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className="text-sm text-muted-foreground">
                       {t('serverNode.certDomain')}
                     </Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={localCert.domain ?? ''}
                       onChange={(e) => setLocalCert({ ...localCert, domain: e.target.value })}
                       placeholder="node.example.com"
@@ -610,9 +610,9 @@ export function AdvancedSettingsDialog({
               {(certMode === 'http' || certMode === 'dns') && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">ACME Email</Label>
+                    <Label className="text-sm text-muted-foreground">ACME Email</Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={localCert.email ?? ''}
                       onChange={(e) => setLocalCert({ ...localCert, email: e.target.value })}
                       placeholder="admin@example.com"
@@ -620,10 +620,10 @@ export function AdvancedSettingsDialog({
                   </div>
                   {certMode === 'http' ? (
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">HTTP Port</Label>
+                      <Label className="text-sm text-muted-foreground">HTTP Port</Label>
                       <Input
                         type="number"
-                        className="h-10 font-mono text-xs"
+                        className="h-10 font-mono text-sm"
                         value={localCert.http_port ?? 80}
                         onChange={(e) =>
                           setLocalCert({
@@ -635,9 +635,9 @@ export function AdvancedSettingsDialog({
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">DNS Provider</Label>
+                      <Label className="text-sm text-muted-foreground">DNS Provider</Label>
                       <Input
-                        className="h-10 font-mono text-xs"
+                        className="h-10 font-mono text-sm"
                         value={localCert.dns_provider ?? ''}
                         onChange={(e) =>
                           setLocalCert({ ...localCert, dns_provider: e.target.value })
@@ -652,7 +652,7 @@ export function AdvancedSettingsDialog({
               {certMode === 'dns' && (
                 <div className="space-y-2 rounded-lg border bg-[var(--xb-panel)] p-4">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">DNS Environment Variables</Label>
+                    <Label className="text-sm font-medium">DNS Environment Variables</Label>
                     <Button
                       type="button"
                       variant="outline"
@@ -667,7 +667,7 @@ export function AdvancedSettingsDialog({
                   {dnsEnvRows.map((row, idx) => (
                     <div key={idx} className="flex items-center gap-2">
                       <Input
-                        className="h-9 font-mono text-xs"
+                        className="h-9 font-mono text-sm"
                         value={row.key}
                         onChange={(e) => {
                           const next = [...dnsEnvRows];
@@ -677,7 +677,7 @@ export function AdvancedSettingsDialog({
                         placeholder="CF_DNS_API_TOKEN"
                       />
                       <Input
-                        className="h-9 font-mono text-xs"
+                        className="h-9 font-mono text-sm"
                         value={row.value}
                         onChange={(e) => {
                           const next = [...dnsEnvRows];
@@ -702,14 +702,14 @@ export function AdvancedSettingsDialog({
               {certMode === 'content' && (
                 <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 sm:grid-rows-[1fr]">
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="cert-content" className="shrink-0 text-xs text-muted-foreground">
+                    <Label htmlFor="cert-content" className="shrink-0 text-sm text-muted-foreground">
                       {t('serverNode.certContent')}
                     </Label>
                     <Textarea
                       id="cert-content"
                       spellCheck={false}
                       placeholder="-----BEGIN CERTIFICATE-----"
-                      className="min-h-[220px] flex-1 resize-none font-mono text-xs"
+                      className="min-h-[220px] flex-1 resize-none font-mono text-sm"
                       value={localCert.cert_content ?? ''}
                       onChange={(e) =>
                         setLocalCert({ ...localCert, cert_content: e.target.value })
@@ -717,7 +717,7 @@ export function AdvancedSettingsDialog({
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="key-content" className="shrink-0 text-xs text-muted-foreground">
+                    <Label htmlFor="key-content" className="shrink-0 text-sm text-muted-foreground">
                       {t('serverNode.keyContent')}
                     </Label>
                     <Textarea
@@ -725,7 +725,7 @@ export function AdvancedSettingsDialog({
                       spellCheck={false}
                       autoComplete="off"
                       placeholder="-----BEGIN PRIVATE KEY-----"
-                      className="min-h-[220px] flex-1 resize-none font-mono text-xs"
+                      className="min-h-[220px] flex-1 resize-none font-mono text-sm"
                       value={localCert.key_content ?? ''}
                       onChange={(e) =>
                         setLocalCert({ ...localCert, key_content: e.target.value })
@@ -737,24 +737,24 @@ export function AdvancedSettingsDialog({
               {certMode === 'file' && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="cert-file" className="text-xs text-muted-foreground">
+                    <Label htmlFor="cert-file" className="text-sm text-muted-foreground">
                       {t('serverNode.certFile')}
                     </Label>
                     <Input
                       id="cert-file"
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       placeholder="/etc/xboard-node/certs/fullchain.pem"
                       value={localCert.cert_file ?? ''}
                       onChange={(e) => setLocalCert({ ...localCert, cert_file: e.target.value })}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="key-file" className="text-xs text-muted-foreground">
+                    <Label htmlFor="key-file" className="text-sm text-muted-foreground">
                       {t('serverNode.keyFile')}
                     </Label>
                     <Input
                       id="key-file"
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       placeholder="/etc/xboard-node/certs/privkey.pem"
                       value={localCert.key_file ?? ''}
                       onChange={(e) => setLocalCert({ ...localCert, key_file: e.target.value })}
@@ -972,7 +972,7 @@ export function AdvancedSettingsDialog({
                   <div className="space-y-4 rounded-lg border bg-[var(--xb-panel)] p-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">Protocol</Label>
+                        <Label className="text-sm text-muted-foreground">Protocol</Label>
                         <Select
                           value={String(localMultiplex.protocol || 'yamux')}
                           onValueChange={(v) =>
@@ -990,10 +990,10 @@ export function AdvancedSettingsDialog({
                         </Select>
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">Max Connections</Label>
+                        <Label className="text-sm text-muted-foreground">Max Connections</Label>
                         <Input
                           type="number"
-                          className="h-10 font-mono text-xs"
+                          className="h-10 font-mono text-sm"
                           value={
                             localMultiplex.max_connections !== null &&
                             localMultiplex.max_connections !== undefined
@@ -1010,7 +1010,7 @@ export function AdvancedSettingsDialog({
                         />
                       </div>
                       <div className="flex items-center justify-between rounded-lg border bg-[var(--input-bg)] px-3.5 py-2 sm:mt-5">
-                        <Label className="text-xs">Padding</Label>
+                        <Label className="text-sm">Padding</Label>
                         <Switch
                           checked={Boolean(localMultiplex.padding)}
                           onCheckedChange={(c) =>
@@ -1022,7 +1022,7 @@ export function AdvancedSettingsDialog({
 
                     <div className="space-y-3 rounded-lg border bg-[var(--input-bg)] p-3.5">
                       <div className="flex items-center justify-between">
-                        <Label className="text-xs font-medium">Brutal</Label>
+                        <Label className="text-sm font-medium">Brutal</Label>
                         <Switch
                           checked={Boolean(brutal.enabled)}
                           onCheckedChange={(c) =>
@@ -1036,10 +1036,10 @@ export function AdvancedSettingsDialog({
                       {Boolean(brutal.enabled) && (
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Up (Mbps)</Label>
+                            <Label className="text-sm text-muted-foreground">Up (Mbps)</Label>
                             <Input
                               type="number"
-                              className="h-9 font-mono text-xs"
+                              className="h-9 font-mono text-sm"
                               value={
                                 brutal.up_mbps !== null && brutal.up_mbps !== undefined
                                   ? String(brutal.up_mbps)
@@ -1058,10 +1058,10 @@ export function AdvancedSettingsDialog({
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Down (Mbps)</Label>
+                            <Label className="text-sm text-muted-foreground">Down (Mbps)</Label>
                             <Input
                               type="number"
-                              className="h-9 font-mono text-xs"
+                              className="h-9 font-mono text-sm"
                               value={
                                 brutal.down_mbps !== null && brutal.down_mbps !== undefined
                                   ? String(brutal.down_mbps)

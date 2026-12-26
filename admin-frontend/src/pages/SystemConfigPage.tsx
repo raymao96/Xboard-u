@@ -215,6 +215,8 @@ export default function SystemConfigPage() {
       ...s,
       logo: s.logo?.trim() || null,
       app_url: s.app_url?.trim() || null,
+      frontend_url_cn: s.frontend_url_cn?.trim() || null,
+      frontend_url_tw: s.frontend_url_tw?.trim() || null,
       subscribe_url: s.subscribe_url?.trim() || null,
       tos_url: s.tos_url?.trim() || null,
       try_out_plan_id: Number(s.try_out_plan_id || 0),
@@ -375,6 +377,28 @@ export default function SystemConfigPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
+                  <Label>{t('config.site.frontendUrlCn')}</Label>
+                  <Input
+                    placeholder="https://cn.example.com"
+                    value={form.site.frontend_url_cn ?? ''}
+                    onChange={(e) => updateSection('site', { frontend_url_cn: e.target.value })}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('config.site.frontendUrlHint')}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t('config.site.frontendUrlTw')}</Label>
+                  <Input
+                    placeholder="https://tw.example.com"
+                    value={form.site.frontend_url_tw ?? ''}
+                    onChange={(e) => updateSection('site', { frontend_url_tw: e.target.value })}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('config.site.frontendUrlHint')}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
                   <Label>{t('config.site.logo')}</Label>
                   <Input
                     placeholder="https://..."
@@ -466,7 +490,7 @@ export default function SystemConfigPage() {
               saving={saveMutation.isPending}
               onSave={handleSaveSafe}
             >
-              <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+              <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted p-3 text-xs text-foreground">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{t('config.safe.securePathHint')}</span>
               </div>
@@ -641,7 +665,7 @@ export default function SystemConfigPage() {
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('config.safe.limitCount')}</Label>
+                      <Label className="text-sm">{t('config.safe.limitCount')}</Label>
                       <Input
                         type="number"
                         value={form.safe.register_limit_count ?? 3}
@@ -653,7 +677,7 @@ export default function SystemConfigPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('config.safe.limitExpireMin')}</Label>
+                      <Label className="text-sm">{t('config.safe.limitExpireMin')}</Label>
                       <Input
                         type="number"
                         value={form.safe.register_limit_expire ?? 60}
@@ -676,7 +700,7 @@ export default function SystemConfigPage() {
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('config.safe.limitCount')}</Label>
+                      <Label className="text-sm">{t('config.safe.limitCount')}</Label>
                       <Input
                         type="number"
                         value={form.safe.password_limit_count ?? 5}
@@ -688,7 +712,7 @@ export default function SystemConfigPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('config.safe.limitExpireMin')}</Label>
+                      <Label className="text-sm">{t('config.safe.limitExpireMin')}</Label>
                       <Input
                         type="number"
                         value={form.safe.password_limit_expire ?? 60}

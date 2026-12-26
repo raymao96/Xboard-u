@@ -72,6 +72,8 @@ export default function PlanManagePage() {
   const dragSort = useDragSort<PlanRecord>();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState('');
   const [editing, setEditing] = useState<PlanRecord | null>(null);
   const [deleting, setDeleting] = useState<PlanRecord | null>(null);
 
@@ -88,6 +90,45 @@ export default function PlanManagePage() {
   const [prices, setPrices] = useState<Partial<Record<PlanPeriodKey, string>>>({});
   const [content, setContent] = useState('');
   const [forceUpdate, setForceUpdate] = useState(false);
+
+  const serializePlanSnapshot = (data: {
+    name: string;
+    tags: string[];
+    groupId: string;
+    transferEnable: string;
+    speedLimit: string;
+    deviceLimit: string;
+    capacityLimit: string;
+    resetMethod: string;
+    prices: Partial<Record<PlanPeriodKey, string>>;
+    content: string;
+    forceUpdate: boolean;
+  }) => JSON.stringify(data);
+
+  const isDirty =
+    dialogOpen &&
+    initialSnapshot !== '' &&
+    serializePlanSnapshot({
+      name,
+      tags,
+      groupId,
+      transferEnable,
+      speedLimit,
+      deviceLimit,
+      capacityLimit,
+      resetMethod,
+      prices,
+      content,
+      forceUpdate,
+    }) !== initialSnapshot;
+
+  const requestCloseDialog = () => {
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      setDialogOpen(false);
+    }
+  };
 
   const plansQuery = useQuery({
     queryKey: ['admin-plans'],
@@ -188,22 +229,35 @@ export default function PlanManagePage() {
     setPrices({});
     setContent('');
     setForceUpdate(false);
+    setInitialSnapshot(
+      serializePlanSnapshot({
+        name: '',
+        tags: [],
+        groupId: 'none',
+        transferEnable: '100',
+        speedLimit: '',
+        deviceLimit: '',
+        capacityLimit: '',
+        resetMethod: 'system',
+        prices: {},
+        content: '',
+        forceUpdate: false,
+      }),
+    );
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
   const openEdit = (plan: PlanRecord) => {
-    setEditing(plan);
-    setName(plan.name);
-    setTags(plan.tags ?? []);
-    setTagInput('');
-    setGroupId(plan.group_id ? String(plan.group_id) : 'none');
-    setTransferEnable(String(plan.transfer_enable ?? 100));
-    setSpeedLimit(plan.speed_limit != null ? String(plan.speed_limit) : '');
-    setDeviceLimit(plan.device_limit != null ? String(plan.device_limit) : '');
-    setCapacityLimit(plan.capacity_limit != null ? String(plan.capacity_limit) : '');
-    setResetMethod(
-      plan.reset_traffic_method != null ? String(plan.reset_traffic_method) : 'system',
-    );
+    const nextName = plan.name;
+    const nextTags = plan.tags ?? [];
+    const nextGroupId = plan.group_id ? String(plan.group_id) : 'none';
+    const nextTransferEnable = String(plan.transfer_enable ?? 100);
+    const nextSpeedLimit = plan.speed_limit != null ? String(plan.speed_limit) : '';
+    const nextDeviceLimit = plan.device_limit != null ? String(plan.device_limit) : '';
+    const nextCapacityLimit = plan.capacity_limit != null ? String(plan.capacity_limit) : '';
+    const nextResetMethod =
+      plan.reset_traffic_method != null ? String(plan.reset_traffic_method) : 'system';
     const nextPrices: Partial<Record<PlanPeriodKey, string>> = {};
     for (const key of PLAN_PERIOD_KEYS) {
       const val = plan.prices?.[key];
@@ -211,9 +265,36 @@ export default function PlanManagePage() {
         nextPrices[key] = String(val);
       }
     }
+    const nextContent = plan.content ?? '';
+    setEditing(plan);
+    setName(nextName);
+    setTags(nextTags);
+    setTagInput('');
+    setGroupId(nextGroupId);
+    setTransferEnable(nextTransferEnable);
+    setSpeedLimit(nextSpeedLimit);
+    setDeviceLimit(nextDeviceLimit);
+    setCapacityLimit(nextCapacityLimit);
+    setResetMethod(nextResetMethod);
     setPrices(nextPrices);
-    setContent(plan.content ?? '');
+    setContent(nextContent);
     setForceUpdate(false);
+    setInitialSnapshot(
+      serializePlanSnapshot({
+        name: nextName,
+        tags: nextTags,
+        groupId: nextGroupId,
+        transferEnable: nextTransferEnable,
+        speedLimit: nextSpeedLimit,
+        deviceLimit: nextDeviceLimit,
+        capacityLimit: nextCapacityLimit,
+        resetMethod: nextResetMethod,
+        prices: nextPrices,
+        content: nextContent,
+        forceUpdate: false,
+      }),
+    );
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
@@ -315,7 +396,7 @@ export default function PlanManagePage() {
                   setPage(1);
                 }}
                 placeholder={t('plan.searchPlaceholder')}
-                className="h-8 pl-9 text-xs"
+                className="h-8 pl-9 text-sm"
               />
             </div>
 
@@ -401,9 +482,9 @@ export default function PlanManagePage() {
                   </button>
                 </th>
                 <th className="px-3 py-3 font-medium">{t('plan.group')}</th>
-                <th className="px-3 py-3 font-medium">{t('plan.prices')}</th>
+                <th className="px-3 py-3 pr-4 font-medium">{t('plan.prices')}</th>
                 {!dragSort.isSortMode && (
-                  <th className="sticky right-0 w-28 border-l bg-card/95 px-4 py-3 text-right font-medium backdrop-blur-sm">
+                  <th className="sticky right-0 w-28 border-l bg-card px-4 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                     {t('common.actions')}
                   </th>
                 )}
@@ -435,7 +516,7 @@ export default function PlanManagePage() {
                           </div>
                         </td>
                       )}
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                         #{plan.id}
                       </td>
                       <td className="px-3 py-3">
@@ -466,9 +547,9 @@ export default function PlanManagePage() {
                         />
                       </td>
                       <td className="px-3 py-3">
-                        <div className="font-medium">{plan.name}</div>
+                        <div className="whitespace-nowrap font-medium">{plan.name}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                          <span>{plan.transfer_enable} GB</span>
+                          <span className="whitespace-nowrap">{plan.transfer_enable} GB</span>
                           {(plan.tags ?? []).map((tag) => (
                             <Badge key={tag} variant="secondary" className="px-1.5 py-0 text-[10px]">
                               {tag}
@@ -476,20 +557,20 @@ export default function PlanManagePage() {
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         <span className="inline-flex items-center gap-1 font-mono">
                           <Users className="h-3.5 w-3.5 text-muted-foreground" />
                           {plan.active_users_count ?? 0} / {plan.users_count ?? 0}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         {plan.group ? (
                           <Badge variant="outline">{plan.group.name}</Badge>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-3 pr-4">
                         <div className="flex flex-wrap gap-1">
                           {activePrices.slice(0, 3).map((k) => (
                             <Badge key={k} variant="secondary" className="font-mono text-[10px]">
@@ -504,7 +585,7 @@ export default function PlanManagePage() {
                         </div>
                       </td>
                       {!dragSort.isSortMode && (
-                        <td className="sticky right-0 border-l bg-card/95 px-4 py-3 text-right backdrop-blur-sm">
+                        <td className="sticky right-0 border-l bg-card px-4 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                           <div className="inline-flex items-center gap-1">
                             <Button
                               variant="ghost"
@@ -546,8 +627,21 @@ export default function PlanManagePage() {
       )}
 
       {/* Add / Edit Plan Modal */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="flex max-h-[90vh] max-w-xl flex-col gap-0 overflow-hidden p-0">
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(next) => {
+          if (next) setDialogOpen(true);
+          else requestCloseDialog();
+        }}
+      >
+        <DialogContent
+          className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => {
+            e.preventDefault();
+            requestCloseDialog();
+          }}
+        >
           <DialogHeader className="shrink-0 border-b bg-[var(--xb-heading)] px-6 py-4">
             <DialogTitle>{editing ? t('plan.editTitle') : t('plan.createTitle')}</DialogTitle>
             <DialogDescription>{t('plan.dialogDescription')}</DialogDescription>
@@ -556,7 +650,7 @@ export default function PlanManagePage() {
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.name')}</Label>
+                <Label className="text-sm">{t('plan.name')}</Label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -565,7 +659,7 @@ export default function PlanManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.tags')}</Label>
+                <Label className="text-sm">{t('plan.tags')}</Label>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {tags.map((tag) => (
                     <Badge key={tag} variant="secondary" className="gap-1">
@@ -580,7 +674,7 @@ export default function PlanManagePage() {
                   ))}
                   <div className="flex items-center gap-1.5">
                     <Input
-                      className="h-8 w-40 text-xs"
+                      className="h-8 w-40 text-sm"
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={(e) => {
@@ -599,7 +693,7 @@ export default function PlanManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.group')}</Label>
+                <Label className="text-sm">{t('plan.group')}</Label>
                 <Select value={groupId} onValueChange={setGroupId}>
                   <SelectTrigger>
                     <SelectValue />
@@ -617,12 +711,12 @@ export default function PlanManagePage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('plan.trafficGb')}</Label>
+                  <Label className="text-sm">{t('plan.trafficGb')}</Label>
                   <div className="relative flex items-center">
                     <Input
                       type="number"
                       min={1}
-                      className="pr-10 font-mono text-xs"
+                      className="pr-10 font-mono text-sm"
                       value={transferEnable}
                       onChange={(e) => setTransferEnable(e.target.value)}
                     />
@@ -633,12 +727,12 @@ export default function PlanManagePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('plan.speedLimit')}</Label>
+                  <Label className="text-sm">{t('plan.speedLimit')}</Label>
                   <div className="relative flex items-center">
                     <Input
                       type="number"
                       min={0}
-                      className="pr-14 font-mono text-xs"
+                      className="pr-14 font-mono text-sm"
                       value={speedLimit}
                       onChange={(e) => setSpeedLimit(e.target.value)}
                       placeholder={t('plan.unlimited')}
@@ -650,11 +744,11 @@ export default function PlanManagePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('plan.deviceLimit')}</Label>
+                  <Label className="text-sm">{t('plan.deviceLimit')}</Label>
                   <Input
                     type="number"
                     min={0}
-                    className="font-mono text-xs"
+                    className="font-mono text-sm"
                     value={deviceLimit}
                     onChange={(e) => setDeviceLimit(e.target.value)}
                     placeholder={t('plan.unlimited')}
@@ -662,11 +756,11 @@ export default function PlanManagePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('plan.capacityLimit')}</Label>
+                  <Label className="text-sm">{t('plan.capacityLimit')}</Label>
                   <Input
                     type="number"
                     min={0}
-                    className="font-mono text-xs"
+                    className="font-mono text-sm"
                     value={capacityLimit}
                     onChange={(e) => setCapacityLimit(e.target.value)}
                     placeholder={t('plan.unlimited')}
@@ -675,7 +769,7 @@ export default function PlanManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('plan.resetMethod')}</Label>
+                <Label className="text-sm">{t('plan.resetMethod')}</Label>
                 <Select value={resetMethod} onValueChange={setResetMethod}>
                   <SelectTrigger>
                     <SelectValue />
@@ -692,7 +786,7 @@ export default function PlanManagePage() {
               </div>
 
               <div className="space-y-2 rounded-lg border bg-[var(--xb-panel)] p-4">
-                <Label className="text-xs font-semibold">{t('plan.priceSettings')}</Label>
+                <Label className="text-sm font-semibold">{t('plan.priceSettings')}</Label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {PLAN_PERIOD_KEYS.map((key) => (
                     <div key={key} className="space-y-1">
@@ -707,7 +801,7 @@ export default function PlanManagePage() {
                           type="number"
                           min={0}
                           step="0.01"
-                          className="h-9 pl-7 font-mono text-xs"
+                          className="h-9 pl-7 font-mono text-sm"
                           value={prices[key] ?? ''}
                           onChange={(e) =>
                             setPrices({ ...prices, [key]: e.target.value })
@@ -722,7 +816,7 @@ export default function PlanManagePage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs">{t('plan.content')}</Label>
+                  <Label className="text-sm">{t('plan.content')}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -738,14 +832,14 @@ export default function PlanManagePage() {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder={t('plan.contentPlaceholder')}
-                  className="font-mono text-xs"
+                  className="font-mono text-sm"
                 />
               </div>
 
               {editing && (
                 <div className="flex items-center justify-between rounded-lg border bg-[var(--xb-panel)] px-3.5 py-2.5">
                   <div>
-                    <Label className="text-xs font-medium">{t('plan.forceUpdate')}</Label>
+                    <Label className="text-sm font-medium">{t('plan.forceUpdate')}</Label>
                     <p className="text-[11px] text-muted-foreground">{t('plan.forceUpdateHint')}</p>
                   </div>
                   <Switch checked={forceUpdate} onCheckedChange={setForceUpdate} />
@@ -757,7 +851,7 @@ export default function PlanManagePage() {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setDialogOpen(false)}
+                onClick={requestCloseDialog}
                 disabled={saveMutation.isPending}
               >
                 {t('common.cancel')}
@@ -778,6 +872,19 @@ export default function PlanManagePage() {
         description={t('plan.deleteDescription', { name: deleting?.name ?? '' })}
         loading={dropMutation.isPending}
         onConfirm={() => deleting && dropMutation.mutate(deleting.id)}
+      />
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title={t('common.unsavedChangesTitle')}
+        description={t('common.unsavedChangesDesc')}
+        confirmLabel={t('common.discardChanges')}
+        destructive
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          setDialogOpen(false);
+        }}
       />
     </div>
   );

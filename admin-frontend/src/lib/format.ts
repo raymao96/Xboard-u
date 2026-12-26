@@ -37,11 +37,33 @@ export function formatTimestamp(ts: number | string | null | undefined): string 
   return date.toLocaleString();
 }
 
+export function formatDateYmd(ts: number | string | null | undefined): string {
+  if (ts === null || ts === undefined || ts === '') return '—';
+  const num = Number(ts);
+  if (num === 0) return '—';
+  const date = Number.isFinite(num)
+    ? new Date(num > 1e12 ? num : num * 1000)
+    : new Date(String(ts));
+  if (Number.isNaN(date.getTime())) return '—';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getExpiryBadgeClass(expiredAt: number | null, now: number): string {
+  if (expiredAt && expiredAt <= now) {
+    return 'border-red-300 bg-red-50 text-red-600 dark:border-red-500/40 dark:bg-red-950/30 dark:text-red-400';
+  }
+  return 'border-border/80 bg-muted/30 text-foreground';
+}
+
 export function getExpiryTextClass(expiredAt: number | null, now: number): string {
   if (expiredAt) {
+    if (expiredAt <= now) return 'text-red-600 dark:text-red-400 font-medium';
     const remaining = expiredAt - now;
-    if (remaining <= 3 * 86400) return 'text-rose-600 dark:text-rose-400';
-    if (remaining <= 7 * 86400) return 'text-orange-600 dark:text-orange-400';
+    if (remaining <= 3 * 86400) return 'text-foreground font-semibold';
+    if (remaining <= 7 * 86400) return 'text-foreground font-medium';
   }
   return 'text-muted-foreground';
 }
@@ -66,7 +88,7 @@ export function getTrafficUsageTone(usedBytes: number, totalBytes: number): Traf
     return {
       level: 'normal',
       pct: 0,
-      barClass: 'bg-primary',
+      barClass: 'bg-foreground/60',
       textClass: '',
     };
   }
@@ -78,8 +100,8 @@ export function getTrafficUsageTone(usedBytes: number, totalBytes: number): Traf
     return {
       level: 'danger',
       pct,
-      barClass: 'bg-rose-500',
-      textClass: 'text-rose-600 dark:text-rose-400 font-medium',
+      barClass: 'bg-red-500',
+      textClass: 'text-red-600 dark:text-red-400 font-medium',
     };
   }
 
@@ -87,15 +109,15 @@ export function getTrafficUsageTone(usedBytes: number, totalBytes: number): Traf
     return {
       level: 'warning',
       pct,
-      barClass: 'bg-amber-500',
-      textClass: 'text-amber-600 dark:text-amber-400 font-medium',
+      barClass: 'bg-foreground/80',
+      textClass: 'text-foreground font-medium',
     };
   }
 
   return {
     level: 'normal',
     pct,
-    barClass: 'bg-primary',
+    barClass: 'bg-foreground/60',
     textClass: '',
   };
 }

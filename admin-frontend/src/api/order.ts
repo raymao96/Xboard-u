@@ -10,11 +10,27 @@ export interface OrderSort {
   desc: boolean;
 }
 
+export interface OrderPaymentOption {
+  id: number;
+  name: string;
+  payment: string;
+  enable: boolean;
+  deleted?: boolean;
+}
+
+export interface OrderPaymentInfo {
+  id: number;
+  name: string;
+  payment: string;
+}
+
 export interface OrderRecord {
   id: number;
   user_id: number;
   plan_id: number;
+  payment_id?: number | null;
   plan?: { id: number; name: string } | null;
+  payment?: OrderPaymentInfo | null;
   period: string;
   trade_no: string;
   total_amount: number; // cents
@@ -31,8 +47,15 @@ export interface OrderRecord {
   callback_no?: string | null;
   created_at: number;
   updated_at: number;
-  user?: { id: number; email: string } | null;
+  user?: { id: number; email?: string; remarks?: string | null } | null;
   invite_user?: { id: number; email: string } | null;
+}
+
+export interface FetchOrdersResponse {
+  data: OrderRecord[];
+  total: number;
+  remarks_options: string[];
+  payment_options: OrderPaymentOption[];
 }
 
 export async function fetchOrders(params: {
@@ -41,14 +64,20 @@ export async function fetchOrders(params: {
   is_commission?: boolean;
   filter?: OrderFilter[];
   sort?: OrderSort[];
-}): Promise<{ data: OrderRecord[]; total: number }> {
+}): Promise<FetchOrdersResponse> {
   const res = await adminApiRequest<OrderRecord[]>('/order/fetch', {
     method: 'POST',
     body: params,
   });
+  const extra = res as unknown as {
+    remarks_options?: string[];
+    payment_options?: OrderPaymentOption[];
+  };
   return {
     data: res.data || [],
     total: res.total ?? 0,
+    remarks_options: Array.isArray(extra.remarks_options) ? extra.remarks_options : [],
+    payment_options: Array.isArray(extra.payment_options) ? extra.payment_options : [],
   };
 }
 

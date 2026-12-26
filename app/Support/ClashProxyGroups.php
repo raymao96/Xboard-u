@@ -11,6 +11,11 @@ final class ClashProxyGroups
             $members = [];
             $filtered = false;
             foreach (is_array($group['proxies'] ?? null) ? $group['proxies'] : [] as $member) {
+                if ($member === '{all}') {
+                    $filtered = true;
+                    $members = array_merge($members, $names);
+                    continue;
+                }
                 if (is_string($member) && @preg_match($member, '') !== false) {
                     $filtered = true;
                     foreach ($names as $name) {

@@ -19,12 +19,15 @@ class ManageController extends Controller
     public function getNodes(Request $request)
     {
         $nodes = ServerService::getAllServers();
+        $traffic = ServerService::getMonthlyTrafficMap();
         $groupIds = $nodes->flatMap(fn ($node) => $node->group_ids ?? [])->unique()->all();
         $groups = ServerGroup::whereIn('id', $groupIds)->get(['name', 'id'])->keyBy('id');
         $routeIds = $nodes->flatMap(fn ($node) => $node->route_ids ?? [])->unique()->values();
         $resolverIds = $routeIds->isEmpty() ? [] : \App\Models\ServerRoute::whereIn('id', $routeIds)
             ->where('action', 'resolve')->pluck('id')->all();
-        $servers = $nodes->map(function ($item) use ($groups, $resolverIds) {
+        $servers = $nodes->map(function ($item) use ($groups, $resolverIds, $traffic) {
+            ['u' => $item->u, 'd' => $item->d] =
+                ServerService::resolveEffectiveMonthlyTraffic($item, $traffic[$item->id] ?? []);
             $item['groups'] = collect($item['group_ids'] ?? [])->map(fn ($id) => $groups->get($id))
                 ->filter()->sortBy('id')->values();
             $data = $item->makeVisible('cdn_settings')->toArray();
@@ -212,9 +215,7 @@ class ManageController extends Controller
         }
 
         try {
-            $server->u = 0;
-            $server->d = 0;
-            $server->save();
+            ServerService::resetMonthlyTraffic([$server->id]);
             
             Log::info("Server {$server->id} ({$server->name}) traffic reset by admin");
             return $this->success(true);
@@ -242,10 +243,7 @@ class ManageController extends Controller
         }
 
         try {
-            Server::whereIn('id', $ids)->update([
-                'u' => 0,
-                'd' => 0,
-            ]);
+            ServerService::resetMonthlyTraffic($ids);
             
             Log::info("Servers " . implode(',', $ids) . " traffic reset by admin");
             return $this->success(true);
@@ -391,6 +389,9 @@ class ManageController extends Controller
         $copiedServer->code = null;
         $copiedServer->u = 0;
         $copiedServer->d = 0;
+        $copiedServer->monthly_traffic_reset_month = null;
+        $copiedServer->monthly_traffic_offset_u = 0;
+        $copiedServer->monthly_traffic_offset_d = 0;
         $copiedServer->save();
 
         return $this->success(true);

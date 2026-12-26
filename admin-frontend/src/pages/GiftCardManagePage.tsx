@@ -68,10 +68,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatBytes, formatCurrency, formatTimestamp } from '@/lib/format';
 
 const CODE_STATUS_BADGE: Record<number, string> = {
-  0: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-  1: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
-  2: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
-  3: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+  0: 'border-border bg-secondary text-foreground',
+  1: 'border-border bg-background text-foreground',
+  2: 'border-foreground/25 bg-foreground/10 text-foreground',
+  3: 'border-border bg-background text-muted-foreground',
 };
 
 export default function GiftCardManagePage() {
@@ -483,7 +483,7 @@ export default function GiftCardManagePage() {
                 value={tplSearch}
                 onChange={(e) => setTplSearch(e.target.value)}
                 placeholder={t('giftCard.searchTemplates')}
-                className="h-8 pl-9 text-xs"
+                className="h-8 pl-9 text-sm"
               />
             </div>
 
@@ -558,8 +558,8 @@ export default function GiftCardManagePage() {
                     <th className="px-3 py-3 font-medium">{t('giftCard.type')}</th>
                     <th className="px-3 py-3 font-medium">{t('giftCard.rewards')}</th>
                     <th className="px-3 py-3 font-medium">{t('serverNode.sort')}</th>
-                    <th className="px-3 py-3 font-medium">{t('order.createdAt')}</th>
-                    <th className="sticky right-0 w-32 border-l bg-card/95 px-4 py-3 text-right font-medium backdrop-blur-sm">
+                    <th className="px-3 py-3 pr-4 font-medium">{t('order.createdAt')}</th>
+                    <th className="sticky right-0 w-32 border-l bg-card px-4 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                       {t('common.actions')}
                     </th>
                   </tr>
@@ -576,7 +576,7 @@ export default function GiftCardManagePage() {
                       const r = tpl.rewards ?? {};
                       return (
                         <tr key={tpl.id} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                             #{tpl.id}
                           </td>
                           <td className="px-3 py-3">
@@ -585,13 +585,13 @@ export default function GiftCardManagePage() {
                               onCheckedChange={() => toggleTplMutation.mutate(tpl)}
                             />
                           </td>
-                          <td className="px-3 py-3">
-                            <div className="font-medium">{tpl.name}</div>
+                          <td className="max-w-[260px] px-3 py-3">
+                            <div className="truncate font-medium" title={tpl.name}>{tpl.name}</div>
                             {tpl.description && (
-                              <p className="text-xs text-muted-foreground">{tpl.description}</p>
+                              <p className="truncate text-xs text-muted-foreground" title={tpl.description}>{tpl.description}</p>
                             )}
                           </td>
-                          <td className="px-3 py-3">
+                          <td className="whitespace-nowrap px-3 py-3">
                             <Badge variant="outline">{t(`giftCard.types.${tpl.type}`)}</Badge>
                           </td>
                           <td className="px-3 py-3">
@@ -618,11 +618,11 @@ export default function GiftCardManagePage() {
                               )}
                             </div>
                           </td>
-                          <td className="px-3 py-3 font-mono text-xs">{tpl.sort}</td>
-                          <td className="px-3 py-3 text-xs text-muted-foreground">
+                          <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">{tpl.sort}</td>
+                          <td className="whitespace-nowrap px-3 py-3 pr-4 text-xs text-muted-foreground">
                             {formatTimestamp(tpl.created_at)}
                           </td>
-                          <td className="sticky right-0 border-l bg-card/95 px-4 py-3 text-right backdrop-blur-sm">
+                          <td className="sticky right-0 border-l bg-card px-4 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                             <div className="inline-flex items-center gap-1">
                               <Button
                                 variant="ghost"
@@ -680,7 +680,7 @@ export default function GiftCardManagePage() {
                 setCodePage(1);
               }}
               placeholder={t('giftCard.batchFilterPlaceholder')}
-              className="h-8 w-48 font-mono text-xs"
+              className="h-8 w-48 font-mono text-sm"
             />
 
             <Select
@@ -769,8 +769,8 @@ export default function GiftCardManagePage() {
                     <th className="px-3 py-3 font-medium">{t('giftCard.status')}</th>
                     <th className="px-3 py-3 font-medium">{t('giftCard.expiresAt')}</th>
                     <th className="px-3 py-3 font-medium">{t('giftCard.usageProgress')}</th>
-                    <th className="px-3 py-3 font-medium">{t('order.createdAt')}</th>
-                    <th className="sticky right-0 w-28 border-l bg-card/95 px-4 py-3 text-right font-medium backdrop-blur-sm">
+                    <th className="px-3 py-3 pr-4 font-medium">{t('order.createdAt')}</th>
+                    <th className="sticky right-0 w-28 border-l bg-card px-4 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                       {t('common.actions')}
                     </th>
                   </tr>
@@ -785,28 +785,28 @@ export default function GiftCardManagePage() {
                   ) : (
                     (codesQuery.data?.data ?? []).map((code) => (
                       <tr key={code.id} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                           #{code.id}
                         </td>
-                        <td className="px-3 py-3 font-mono text-xs">
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                           <div className="flex items-center gap-1.5">
                             <code>{code.code}</code>
                             <button
                               type="button"
-                              className="text-muted-foreground hover:text-foreground cursor-pointer"
+                              className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                               onClick={() => void copyText(code.code)}
                             >
                               <Copy className="h-3 w-3" />
                             </button>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-xs">
+                        <td className="whitespace-nowrap px-3 py-3 text-xs">
                           {code.template?.name || code.template_name || `#${code.template_id}`}
                         </td>
-                        <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground">
                           {code.batch_id}
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <Badge
                             variant="outline"
                             className={CODE_STATUS_BADGE[code.status] ?? ''}
@@ -814,18 +814,18 @@ export default function GiftCardManagePage() {
                             {t(`giftCard.codeStatuses.${code.status}`)}
                           </Badge>
                         </td>
-                        <td className="px-3 py-3 text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
                           {code.expires_at
                             ? formatTimestamp(code.expires_at)
                             : t('giftCard.permanent')}
                         </td>
-                        <td className="px-3 py-3 font-mono text-xs">
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                           {code.usage_count} / {code.max_usage}
                         </td>
-                        <td className="px-3 py-3 text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-3 py-3 pr-4 text-xs text-muted-foreground">
                           {formatTimestamp(code.created_at)}
                         </td>
-                        <td className="sticky right-0 border-l bg-card/95 px-4 py-3 text-right backdrop-blur-sm">
+                        <td className="sticky right-0 border-l bg-card px-4 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                           <div className="inline-flex items-center gap-1">
                             {(code.status === 0 || code.status === 3) && (
                               <Switch
@@ -922,17 +922,17 @@ export default function GiftCardManagePage() {
                 ) : (
                   (usagesQuery.data?.data ?? []).map((u) => (
                     <tr key={u.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">#{u.id}</td>
-                      <td className="px-3 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">#{u.id}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                         {typeof u.code === 'string' ? u.code : u.code?.code || '—'}
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="max-w-[240px] truncate px-3 py-3 text-xs" title={u.user?.email || u.user_email || ''}>
                         {u.user?.email || u.user_email || '—'}
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         {u.template?.name || u.template_name || '—'}
                       </td>
-                      <td className="px-3 py-3 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
                         {formatTimestamp(u.created_at)}
                       </td>
                     </tr>
@@ -973,7 +973,7 @@ export default function GiftCardManagePage() {
                   <p className="text-xs text-muted-foreground">
                     {t('giftCard.stats.activeTemplates')}
                   </p>
-                  <p className="mt-1 text-2xl font-bold text-emerald-500">
+                  <p className="mt-1 text-2xl font-bold">
                     {statsQuery.data?.total_stats.active_templates_count ?? 0}
                   </p>
                 </div>
@@ -1037,11 +1037,11 @@ export default function GiftCardManagePage() {
                 </h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.name')}</Label>
+                    <Label className="text-sm">{t('giftCard.name')}</Label>
                     <Input value={tplName} onChange={(e) => setTplName(e.target.value)} />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.type')}</Label>
+                    <Label className="text-sm">{t('giftCard.type')}</Label>
                     <Select
                       value={String(tplFormType)}
                       onValueChange={(v) => setTplFormType(Number(v) as 1 | 2 | 3)}
@@ -1058,7 +1058,7 @@ export default function GiftCardManagePage() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">{t('giftCard.description')}</Label>
+                  <Label className="text-sm">{t('giftCard.description')}</Label>
                   <Textarea
                     rows={2}
                     value={tplDesc}
@@ -1067,7 +1067,7 @@ export default function GiftCardManagePage() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('serverNode.sort')}</Label>
+                    <Label className="text-sm">{t('serverNode.sort')}</Label>
                     <Input
                       type="number"
                       value={tplSort}
@@ -1075,7 +1075,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="flex items-center justify-between rounded-md border bg-[var(--input-bg)] px-3 py-2 sm:mt-5">
-                    <Label className="text-xs">{t('giftCard.status')}</Label>
+                    <Label className="text-sm">{t('giftCard.status')}</Label>
                     <Switch checked={tplEnabled} onCheckedChange={setTplEnabled} />
                   </div>
                 </div>
@@ -1088,7 +1088,7 @@ export default function GiftCardManagePage() {
                 </h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.rewardBalanceYuan')}</Label>
+                    <Label className="text-sm">{t('giftCard.rewardBalanceYuan')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -1099,7 +1099,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.rewardTrafficGb')}</Label>
+                    <Label className="text-sm">{t('giftCard.rewardTrafficGb')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -1113,7 +1113,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.rewardExpireDays')}</Label>
+                    <Label className="text-sm">{t('giftCard.rewardExpireDays')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -1123,7 +1123,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.rewardDeviceLimit')}</Label>
+                    <Label className="text-sm">{t('giftCard.rewardDeviceLimit')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -1143,7 +1143,7 @@ export default function GiftCardManagePage() {
                 {tplFormType === 2 && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('order.plan')}</Label>
+                      <Label className="text-sm">{t('order.plan')}</Label>
                       <Select value={rewardPlanId} onValueChange={setRewardPlanId}>
                         <SelectTrigger>
                           <SelectValue placeholder={t('order.selectPlan')} />
@@ -1158,7 +1158,7 @@ export default function GiftCardManagePage() {
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">{t('giftCard.planValidityDays')}</Label>
+                      <Label className="text-sm">{t('giftCard.planValidityDays')}</Label>
                       <Input
                         type="number"
                         min={1}
@@ -1170,7 +1170,7 @@ export default function GiftCardManagePage() {
                 )}
 
                 <div className="flex items-center justify-between rounded-md border bg-[var(--input-bg)] px-3 py-2">
-                  <Label className="text-xs">{t('giftCard.resetPackage')}</Label>
+                  <Label className="text-sm">{t('giftCard.resetPackage')}</Label>
                   <Switch checked={rewardResetPkg} onCheckedChange={setRewardResetPkg} />
                 </div>
               </div>
@@ -1182,22 +1182,22 @@ export default function GiftCardManagePage() {
                 </h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="flex items-center justify-between rounded-md border bg-[var(--input-bg)] px-3 py-2">
-                    <Label className="text-xs">{t('giftCard.newUserOnly')}</Label>
+                    <Label className="text-sm">{t('giftCard.newUserOnly')}</Label>
                     <Switch checked={condNewUserOnly} onCheckedChange={setCondNewUserOnly} />
                   </div>
                   <div className="flex items-center justify-between rounded-md border bg-[var(--input-bg)] px-3 py-2">
-                    <Label className="text-xs">{t('giftCard.paidOnly')}</Label>
+                    <Label className="text-sm">{t('giftCard.paidOnly')}</Label>
                     <Switch checked={condPaidOnly} onCheckedChange={setCondPaidOnly} />
                   </div>
                   <div className="flex items-center justify-between rounded-md border bg-[var(--input-bg)] px-3 py-2">
-                    <Label className="text-xs">{t('giftCard.requireInvite')}</Label>
+                    <Label className="text-sm">{t('giftCard.requireInvite')}</Label>
                     <Switch checked={condRequireInvite} onCheckedChange={setCondRequireInvite} />
                   </div>
                 </div>
 
                 {condNewUserOnly && (
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.newUserMaxDays')}</Label>
+                    <Label className="text-sm">{t('giftCard.newUserMaxDays')}</Label>
                     <Input
                       type="number"
                       min={1}
@@ -1209,7 +1209,7 @@ export default function GiftCardManagePage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.maxPerUser')}</Label>
+                    <Label className="text-sm">{t('giftCard.maxPerUser')}</Label>
                     <Input
                       type="number"
                       min={1}
@@ -1218,7 +1218,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.cooldownHours')}</Label>
+                    <Label className="text-sm">{t('giftCard.cooldownHours')}</Label>
                     <Input
                       type="number"
                       min={1}
@@ -1227,7 +1227,7 @@ export default function GiftCardManagePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.inviteRatePct')}</Label>
+                    <Label className="text-sm">{t('giftCard.inviteRatePct')}</Label>
                     <Input
                       type="number"
                       min={0}
@@ -1240,7 +1240,7 @@ export default function GiftCardManagePage() {
 
                 {(plansQuery.data ?? []).length > 0 && (
                   <div className="space-y-1">
-                    <Label className="text-xs">{t('giftCard.allowedPlans')}</Label>
+                    <Label className="text-sm">{t('giftCard.allowedPlans')}</Label>
                     <div className="flex flex-wrap gap-3 rounded-md border bg-[var(--input-bg)] p-2.5">
                       {(plansQuery.data ?? []).map((p) => (
                         <label key={p.id} className="flex items-center gap-1.5 text-xs">
@@ -1283,14 +1283,14 @@ export default function GiftCardManagePage() {
 
       {/* Generate Codes Modal */}
       <Dialog open={genOpen} onOpenChange={setGenOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{t('giftCard.generateCodes')}</DialogTitle>
             <DialogDescription>{t('giftCard.generateDialogDesc')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleGenerateSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('giftCard.selectTemplate')} *</Label>
+              <Label className="text-sm">{t('giftCard.selectTemplate')} *</Label>
               <Select value={genTemplateId} onValueChange={setGenTemplateId}>
                 <SelectTrigger>
                   <SelectValue placeholder={t('giftCard.selectTemplate')} />
@@ -1307,7 +1307,7 @@ export default function GiftCardManagePage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('giftCard.generateCount')} *</Label>
+                <Label className="text-sm">{t('giftCard.generateCount')} *</Label>
                 <Input
                   type="number"
                   min={1}
@@ -1317,17 +1317,17 @@ export default function GiftCardManagePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('giftCard.prefix')}</Label>
+                <Label className="text-sm">{t('giftCard.prefix')}</Label>
                 <Input
                   maxLength={10}
                   value={genPrefix}
                   onChange={(e) => setGenPrefix(e.target.value.toUpperCase())}
                   placeholder="GC"
-                  className="font-mono text-xs"
+                  className="font-mono text-sm"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('giftCard.expiresHours')}</Label>
+                <Label className="text-sm">{t('giftCard.expiresHours')}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -1337,7 +1337,7 @@ export default function GiftCardManagePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('giftCard.maxUsage')}</Label>
+                <Label className="text-sm">{t('giftCard.maxUsage')}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -1349,7 +1349,7 @@ export default function GiftCardManagePage() {
             </div>
 
             <div className="flex items-center justify-between rounded-lg border bg-[var(--xb-panel)] px-3.5 py-2.5">
-              <Label className="text-xs">{t('giftCard.downloadCsv')}</Label>
+              <Label className="text-sm">{t('giftCard.downloadCsv')}</Label>
               <Switch checked={genDownloadCsv} onCheckedChange={setGenDownloadCsv} />
             </div>
 

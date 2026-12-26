@@ -31,7 +31,7 @@ export function AssignOrderFields({ plans, value, onChange, amountPlaceholder }:
   return (
     <>
       <div className="space-y-1.5">
-        <Label className="text-xs">{t('order.plan')}</Label>
+        <Label className="text-sm">{t('order.plan')}</Label>
         <Select
           value={value.planId}
           onValueChange={(v) => changePlan(v, value.period)}
@@ -50,7 +50,7 @@ export function AssignOrderFields({ plans, value, onChange, amountPlaceholder }:
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs">{t('order.period')}</Label>
+        <Label className="text-sm">{t('order.period')}</Label>
         <Select
           value={value.period}
           onValueChange={(v) => changePlan(value.planId, v)}
@@ -69,13 +69,13 @@ export function AssignOrderFields({ plans, value, onChange, amountPlaceholder }:
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs">{t('order.amount')}</Label>
+        <Label className="text-sm">{t('order.amount')}</Label>
         <div className="relative flex items-center">
           <Input
             type="number"
             min={0}
             step="0.01"
-            className="pr-12 font-mono text-xs"
+            className="pr-12 font-mono text-sm"
             value={value.amountYuan}
             onChange={(e) => onChange({ ...value, amountYuan: e.target.value })}
             placeholder={amountPlaceholder}

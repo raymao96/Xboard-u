@@ -14,11 +14,131 @@ use Illuminate\Support\Facades\DB;
 
 class PlanService
 {
+    public const TW_REMARK_PREFIX = 'TW';
+
     public Plan $plan;
 
     public function __construct(Plan $plan)
     {
         $this->plan = $plan;
+    }
+
+    /**
+     * 業務判斷：是否 TW 用戶（依備註 TW 或 TW-* 前綴判定）
+     */
+    public static function isTWUser(?User $user): bool
+    {
+        if (!$user || !$user->remarks) {
+            return false;
+        }
+
+        $remark = strtoupper(trim($user->remarks));
+
+        return $remark === self::TW_REMARK_PREFIX || str_starts_with($remark, self::TW_REMARK_PREFIX . '-');
+    }
+
+    /**
+     * 判斷是否為有效訂閱中的同方案續訂／重置流量
+     */
+    public static function isActiveSamePlanRenewal(Plan $plan, User $user): bool
+    {
+        return $user->plan_id !== null
+            && (int) $user->plan_id === (int) $plan->id
+            && ($user->expired_at === null || $user->expired_at > time());
+    }
+
+    /**
+     * 判斷用戶是否符合該方案的 TW / CN 分區資格
+     * 僅有效訂閱中的同方案續訂／重置流量放行，其餘嚴格比對 plan.tw 與用戶備註
+     */
+    public static function isPlanRegionAllowed(Plan $plan, User $user): bool
+    {
+        if (self::isActiveSamePlanRenewal($plan, $user)) {
+            return true;
+        }
+
+        return (int) $plan->tw === (self::isTWUser($user) ? 1 : 0);
+    }
+
+    /**
+     * 正規化 Host（去除前後空白、協定、port、路徑與 IPv6 方括號並轉小寫）
+     */
+    public static function normalizeHost(?string $raw): string
+    {
+        $rawHost = trim((string) $raw);
+        if ($rawHost === '') {
+            return '';
+        }
+
+        if (str_contains($rawHost, '://')) {
+            return strtolower(trim((string) (parse_url($rawHost, PHP_URL_HOST) ?? ''), '[]'));
+        }
+
+        $hostPart = explode('/', explode('?', explode('#', $rawHost, 2)[0], 2)[0], 2)[0];
+        if (str_starts_with($hostPart, '[')) {
+            return strtolower(trim((string) (parse_url('http://' . $hostPart, PHP_URL_HOST) ?? ''), '[]'));
+        }
+
+        return strtolower(explode(':', $hostPart, 2)[0]);
+    }
+
+    /**
+     * 解析指定語系的前端基礎網址（去除尾斜線）
+     */
+    public static function getFrontendUrl(bool $isTW): string
+    {
+        $primaryKey = $isTW ? 'frontend_url_tw' : 'frontend_url_cn';
+        $candidates = [
+            admin_setting($primaryKey),
+            admin_setting('app_url'),
+            config('v2board.app_url'),
+            config('app.url'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            $url = rtrim(trim((string) $candidate), '/');
+            if ($url !== '') {
+                return $url;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * 判斷請求 Host 是否屬於 TW 網域（連動後台雙前端網域設定）
+     */
+    public static function isTWHost(?string $requestHost = null): bool
+    {
+        $host = self::normalizeHost($requestHost ?? request()?->getHost());
+        if ($host === '') {
+            return false;
+        }
+
+        $twHost = self::normalizeHost((string) admin_setting('frontend_url_tw', ''));
+        $cnHost = self::normalizeHost((string) admin_setting('frontend_url_cn', ''));
+
+        if ($twHost !== '' && $host === $twHost) {
+            return true;
+        }
+
+        if ($cnHost !== '' && $host === $cnHost) {
+            return false;
+        }
+
+        if ($twHost === '') {
+            $fallbackUrl = (string) (
+                admin_setting('app_url')
+                ?: config('v2board.app_url')
+                ?: ''
+            );
+            $configHost = self::normalizeHost($fallbackUrl);
+            if ($configHost !== '' && $host === $configHost) {
+                return true;
+            }
+        }
+
+        return str_starts_with($host, 'tw.');
     }
 
     /**
@@ -116,6 +236,10 @@ class PlanService
     public function validatePurchase(User $user, string $period): void
     {
         if (!$this->plan) {
+            throw new ApiException(__('Subscription plan does not exist'));
+        }
+
+        if (!self::isPlanRegionAllowed($this->plan, $user)) {
             throw new ApiException(__('Subscription plan does not exist'));
         }
 

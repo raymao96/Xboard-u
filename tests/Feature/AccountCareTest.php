@@ -74,7 +74,7 @@ class AccountCareTest extends TestCase
         });
         $job->handle();
         MailTemplate::create(['name' => 'notify', 'subject' => 'Reply', 'content' => '<p>{{content}}</p>']);
-        Cache::forget('mail_template:notify');
+        Cache::forget(MailTemplate::cacheKey('notify', MailTemplate::DEFAULT_THEME));
         Mail::shouldReceive('html')->once()->andReturnUsing(function ($html) {
             $this->assertStringStartsWith('<p>', $html);
             $this->assertStringContainsString('&lt;two&gt;', $html);
@@ -270,6 +270,7 @@ class AccountCareTest extends TestCase
 
     public function test_payment_service_separates_web_redirects_from_opaque_qr_contents(): void
     {
+        app()->setLocale('en');
         $gateway = new class {
             public array $reply = [];
             public function pay($payload): array { return $this->reply; }
@@ -350,6 +351,7 @@ class AccountCareTest extends TestCase
             $ticket->update(['status' => Ticket::STATUS_CLOSED]);
             $deliver($staff);
             $this->assertSame(2, $ticket->messages()->count());
+            $this->assertEquals(Ticket::STATUS_CLOSED, $ticket->fresh()->status);
         } finally {
             \App\Services\Plugin\HookManager::reset();
         }

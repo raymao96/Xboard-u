@@ -3,6 +3,12 @@ name: Publish release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional Docker image tag (defaults to ref name)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -21,19 +27,33 @@ jobs:
       - name: Determine release status
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          notes="docs/releases/$GITHUB_REF_NAME.md"
+          image_tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          if [[ ! "$image_tag" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+            echo "::error::Invalid Docker image tag: $image_tag"
+            exit 1
+          fi
+          notes="docs/releases/$image_tag.md"
+          is_release=false
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == refs/tags/v* ]]; then
+            is_release=true
+          fi
           if [[ -f "$notes" ]]; then
             prerelease=false
             if grep -qi '^<!-- *prerelease *-->' "$notes"; then prerelease=true; fi
           else
-            # A reissued version can keep its notes on the existing GitHub Release.
-            prerelease=$(gh release view "$GITHUB_REF_NAME" --json isPrerelease --jq '.isPrerelease')
+            # Fallback to existing GitHub Release status, otherwise mark as prerelease without failing.
+            prerelease=$(gh release view "$image_tag" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo "true")
+            if [[ -z "$prerelease" ]]; then prerelease=true; fi
           fi
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=true; fi
+          if [[ "$image_tag" == *-* ]]; then prerelease=true; fi
+          echo "IMAGE_TAG=$image_tag" >> "$GITHUB_ENV"
+          echo "IS_RELEASE=$is_release" >> "$GITHUB_ENV"
           echo "PRERELEASE=$prerelease" >> "$GITHUB_ENV"
       - name: Package tracked source and deployment files
-        run: python3 scripts/package-release.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/release-assets"
+        if: env.IS_RELEASE == 'true'
+        run: python3 scripts/package-release.py "$IMAGE_TAG" "$RUNNER_TEMP/release-assets"
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -47,36 +67,40 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/toto0912/xboard-u:${{ github.ref_name }}
+          tags: ghcr.io/raymao96/xboard-u:${{ env.IMAGE_TAG }}
           labels: |
-            org.opencontainers.image.source=https://github.com/Toto0912/Xboard-u
+            org.opencontainers.image.source=https://github.com/raymao96/Xboard-u
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.version=${{ env.IMAGE_TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
       - name: Smoke test published image
+        if: env.IS_RELEASE == 'true'
         env:
-          RELEASE_IMAGE: ghcr.io/toto0912/xboard-u:${{ github.ref_name }}
+          RELEASE_IMAGE: ghcr.io/raymao96/xboard-u:${{ env.IMAGE_TAG }}
         run: bash scripts/smoke-release.sh "$RUNNER_TEMP/release-assets" "$RUNNER_TEMP/panel-smoke"
       - name: Promote validated stable image
-        if: env.PRERELEASE == 'false'
+        if: env.IS_RELEASE == 'true' && env.PRERELEASE == 'false'
         run: |
-          docker buildx imagetools create --tag ghcr.io/toto0912/xboard-u:latest "ghcr.io/toto0912/xboard-u:$GITHUB_REF_NAME"
+          docker buildx imagetools create --tag ghcr.io/raymao96/xboard-u:latest "ghcr.io/raymao96/xboard-u:$IMAGE_TAG"
       - name: Publish or update formal GitHub release
+        if: env.IS_RELEASE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          notes="docs/releases/$GITHUB_REF_NAME.md"
+          notes="docs/releases/$IMAGE_TAG.md"
           release_flags=(--latest --prerelease=false)
           if [[ "$PRERELEASE" == true ]]; then
             release_flags=(--prerelease)
           fi
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/release-assets/"* --clobber
+          if gh release view "$IMAGE_TAG" >/dev/null 2>&1; then
+            gh release upload "$IMAGE_TAG" "$RUNNER_TEMP/release-assets/"* --clobber
             if [[ -f "$notes" ]]; then
-              gh release edit "$GITHUB_REF_NAME" --title "xboard-u $GITHUB_REF_NAME" --notes-file "$notes" "${release_flags[@]}"
+              gh release edit "$IMAGE_TAG" --title "xboard-u $IMAGE_TAG" --notes-file "$notes" "${release_flags[@]}"
             fi
+          elif [[ -f "$notes" ]]; then
+            gh release create "$IMAGE_TAG" "$RUNNER_TEMP/release-assets/"* --title "xboard-u $IMAGE_TAG" --notes-file "$notes" --verify-tag "${release_flags[@]}"
           else
-            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/release-assets/"* --title "xboard-u $GITHUB_REF_NAME" --notes-file "$notes" --verify-tag "${release_flags[@]}"
+            gh release create "$IMAGE_TAG" "$RUNNER_TEMP/release-assets/"* --title "xboard-u $IMAGE_TAG" --generate-notes --verify-tag "${release_flags[@]}"
           fi

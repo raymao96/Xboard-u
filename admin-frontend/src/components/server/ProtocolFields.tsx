@@ -150,7 +150,7 @@ export function ProtocolFields({
     return (
       <div className="space-y-2.5 rounded-lg border bg-[var(--input-bg)] p-3.5">
         <div className="flex items-center justify-between">
-          <Label className="text-xs font-medium">ECH (Encrypted Client Hello)</Label>
+          <Label className="text-sm font-medium">ECH (Encrypted Client Hello)</Label>
           <Switch
             checked={echEnabled}
             onCheckedChange={(checked) =>
@@ -162,11 +162,11 @@ export function ProtocolFields({
           <div className="space-y-2.5 pt-1">
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[180px] flex-1 space-y-1">
-                <Label className="text-xs text-muted-foreground">
+                <Label className="text-sm text-muted-foreground">
                   {t('serverNode.echQueryServerName')}
                 </Label>
                 <Input
-                  className="h-9 font-mono text-xs"
+                  className="h-9 font-mono text-sm"
                   value={String(ech.query_server_name ?? echPublicName)}
                   onChange={(e) => {
                     setEchPublicName(e.target.value);
@@ -194,7 +194,7 @@ export function ProtocolFields({
               </Button>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">ECH Config</Label>
+              <Label className="text-sm text-muted-foreground">ECH Config</Label>
               <Textarea
                 rows={2}
                 className="font-mono text-[11px]"
@@ -206,7 +206,7 @@ export function ProtocolFields({
             </div>
             {side !== 'client' && (
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">ECH Private Key</Label>
+                <Label className="text-sm text-muted-foreground">ECH Private Key</Label>
                 <Textarea
                   rows={2}
                   className="font-mono text-[11px]"
@@ -234,9 +234,9 @@ export function ProtocolFields({
       <div className="space-y-3 rounded-lg border bg-[var(--xb-panel)] p-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">SNI (server_name)</Label>
+            <Label className="text-sm text-muted-foreground">SNI (server_name)</Label>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(tlsObj.server_name ?? '')}
               onChange={(e) => patchNested(tlsObjectKey, { server_name: e.target.value })}
               placeholder="example.com"
@@ -244,7 +244,7 @@ export function ProtocolFields({
           </div>
           {!xrayDisallowInsecure && (
             <div className="flex items-center justify-between rounded-lg border bg-[var(--input-bg)] px-3.5 py-2 sm:mt-5">
-              <Label className="text-xs">{t('serverNode.allowInsecure')}</Label>
+              <Label className="text-sm">{t('serverNode.allowInsecure')}</Label>
               <Switch
                 checked={legacyAllowInsecure}
                 onCheckedChange={(checked) =>
@@ -255,7 +255,7 @@ export function ProtocolFields({
           )}
         </div>
         {xrayDisallowInsecure && legacyAllowInsecure && (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted p-2.5 text-xs text-foreground">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>{t('serverNode.xrayAllowInsecureWarning')}</span>
@@ -282,9 +282,9 @@ export function ProtocolFields({
       <div className="space-y-3.5 rounded-lg border bg-[var(--xb-panel)] p-4">
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">SNI (server_name)</Label>
+            <Label className="text-sm text-muted-foreground">SNI (server_name)</Label>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(reality.server_name ?? '')}
               onChange={(e) => patchNested('reality_settings', { server_name: e.target.value })}
               placeholder="www.apple.com"
@@ -292,7 +292,7 @@ export function ProtocolFields({
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
-              <Label className="text-xs text-muted-foreground">Handshake Port</Label>
+              <Label className="text-sm text-muted-foreground">Handshake Port</Label>
               <Tooltip delayDuration={150}>
                 <TooltipTrigger asChild>
                   <button
@@ -313,7 +313,7 @@ export function ProtocolFields({
               </Tooltip>
             </div>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(reality.server_port ?? '')}
               onChange={(e) => patchNested('reality_settings', { server_port: e.target.value })}
               placeholder="443"
@@ -321,9 +321,9 @@ export function ProtocolFields({
           </div>
           {side !== 'client' && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Dest</Label>
+              <Label className="text-sm text-muted-foreground">Dest</Label>
               <Input
-                className="h-10 font-mono text-xs"
+                className="h-10 font-mono text-sm"
                 value={String(reality.dest ?? '')}
                 onChange={(e) => patchNested('reality_settings', { dest: e.target.value })}
                 placeholder="www.apple.com:443"
@@ -337,18 +337,18 @@ export function ProtocolFields({
             patchNested('reality_settings', { public_key, private_key })}
         >
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Public Key</Label>
+            <Label className="text-sm text-muted-foreground">Public Key</Label>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(reality.public_key ?? '')}
               onChange={(e) => patchNested('reality_settings', { public_key: e.target.value })}
             />
           </div>
           {side !== 'client' && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Private Key</Label>
+              <Label className="text-sm text-muted-foreground">Private Key</Label>
               <Input
-                className="h-10 font-mono text-xs"
+                className="h-10 font-mono text-sm"
                 value={String(reality.private_key ?? '')}
                 onChange={(e) => patchNested('reality_settings', { private_key: e.target.value })}
               />
@@ -357,9 +357,9 @@ export function ProtocolFields({
         </KeyPairRow>
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Short ID</Label>
+            <Label className="text-sm text-muted-foreground">Short ID</Label>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(reality.short_id ?? '')}
               onChange={(e) => patchNested('reality_settings', { short_id: e.target.value })}
               placeholder="0123abcd"
@@ -387,7 +387,7 @@ export function ProtocolFields({
       <div className="space-y-3 rounded-lg border bg-[var(--xb-panel)] px-4 py-3">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <Label className="text-xs font-medium">uTLS</Label>
+            <Label className="text-sm font-medium">uTLS</Label>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{t('serverNode.utlsHint')}</p>
           </div>
           <Switch
@@ -420,9 +420,9 @@ export function ProtocolFields({
     if (side === 'client') {
       return (
         <div className="space-y-1.5 rounded-lg border bg-[var(--xb-panel)] p-4 text-xs">
-          <Label className="text-xs font-medium">{t('serverNode.fallbackServerSide')}</Label>
+          <Label className="text-sm font-medium">{t('serverNode.fallbackServerSide')}</Label>
           <Input
-            className="h-10 font-mono text-xs"
+            className="h-10 font-mono text-sm"
             value={serverFallbackValue || ''}
             readOnly
             disabled
@@ -438,13 +438,13 @@ export function ProtocolFields({
     return (
       <div className="space-y-1.5 rounded-lg border bg-[var(--xb-panel)] p-4">
         <div className="flex items-center gap-2">
-          <Label className="text-xs font-medium">Fallback ({t('serverNode.optional')})</Label>
+          <Label className="text-sm font-medium">Fallback ({t('serverNode.optional')})</Label>
           <Badge variant="outline" className="text-[10px]">
             {t('serverNode.xrayOnly')}
           </Badge>
         </div>
         <Input
-          className="h-10 font-mono text-xs"
+          className="h-10 font-mono text-sm"
           disabled={disabledByEncryption}
           value={String(settings.xray_fallback ?? '')}
           onChange={(e) => patch({ xray_fallback: e.target.value })}
@@ -471,7 +471,7 @@ export function ProtocolFields({
       {/* Target Kernel selector only for protocols that don't embed TransportEditor */}
       {!hasTransport && (
         <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">{t('serverNode.targetKernel')}</Label>
+          <Label className="text-sm text-muted-foreground">{t('serverNode.targetKernel')}</Label>
           <Select value={kernel} onValueChange={(v) => handleKernelChange(v as TargetKernel)}>
             <SelectTrigger className="h-10 text-xs">
               <SelectValue />
@@ -488,7 +488,7 @@ export function ProtocolFields({
       {protocol === 'vless' && (
         <>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
+            <Label className="text-sm text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
             <Select value={String(tlsMode)} onValueChange={(v) => patch({ tls: Number(v) })}>
               <SelectTrigger className="h-10 text-xs">
                 <SelectValue />
@@ -522,7 +522,7 @@ export function ProtocolFields({
           />
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Flow</Label>
+            <Label className="text-sm text-muted-foreground">Flow</Label>
             <Select
               value={vlessFlow || 'none'}
               onValueChange={(v) => patch({ flow: v === 'none' ? '' : v })}
@@ -543,7 +543,7 @@ export function ProtocolFields({
           </div>
 
           {isDeprecatedFlow && (
-            <div className="flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300">
+            <div className="flex items-center gap-2 rounded-md border border-border bg-muted p-2.5 text-xs text-foreground">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>{t('serverNode.deprecatedFlowWarning', { flow: vlessFlow })}</span>
             </div>
@@ -552,7 +552,7 @@ export function ProtocolFields({
           {/* VLESS Extra Encryption */}
           <div className="space-y-3 rounded-lg border bg-[var(--xb-panel)] p-4">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium">{t('serverNode.vlessEncryption')}</Label>
+              <Label className="text-sm font-medium">{t('serverNode.vlessEncryption')}</Label>
               <Switch
                 checked={Boolean((settings.encryption as { enabled?: boolean })?.enabled)}
                 onCheckedChange={(checked) => patchNested('encryption', { enabled: checked })}
@@ -569,9 +569,9 @@ export function ProtocolFields({
               >
                 {side !== 'server' && (
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Encryption (Client)</Label>
+                    <Label className="text-sm text-muted-foreground">Encryption (Client)</Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={String(
                         (settings.encryption as { encryption?: string })?.encryption ?? '',
                       )}
@@ -581,9 +581,9 @@ export function ProtocolFields({
                 )}
                 {side !== 'client' && (
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Decryption (Server)</Label>
+                    <Label className="text-sm text-muted-foreground">Decryption (Server)</Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={String(
                         (settings.encryption as { decryption?: string })?.decryption ?? '',
                       )}
@@ -600,7 +600,7 @@ export function ProtocolFields({
       {protocol === 'vmess' && (
         <>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
+            <Label className="text-sm text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
             <Select value={String(tlsMode)} onValueChange={(v) => patch({ tls: Number(v) })}>
               <SelectTrigger className="h-10 text-xs">
                 <SelectValue />
@@ -633,7 +633,7 @@ export function ProtocolFields({
       {protocol === 'trojan' && (
         <>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
+            <Label className="text-sm text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
             <Select value={String(tlsMode)} onValueChange={(v) => patch({ tls: Number(v) })}>
               <SelectTrigger className="h-10 text-xs">
                 <SelectValue />
@@ -672,7 +672,7 @@ export function ProtocolFields({
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.cipher')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.cipher')}</Label>
               <Select
                 value={String(settings.cipher || 'aes-128-gcm')}
                 onValueChange={(v) => patch({ cipher: v })}
@@ -693,7 +693,7 @@ export function ProtocolFields({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.obfs')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.obfs')}</Label>
               <Select
                 value={String(settings.obfs || 'none')}
                 onValueChange={(v) => patch({ obfs: v === 'none' ? '' : v })}
@@ -712,17 +712,17 @@ export function ProtocolFields({
           {settings.obfs === 'http' && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Obfs Host</Label>
+                <Label className="text-sm text-muted-foreground">Obfs Host</Label>
                 <Input
-                  className="h-10 font-mono text-xs"
+                  className="h-10 font-mono text-sm"
                   value={String((settings.obfs_settings as { host?: string })?.host ?? '')}
                   onChange={(e) => patchNested('obfs_settings', { host: e.target.value })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Obfs Path</Label>
+                <Label className="text-sm text-muted-foreground">Obfs Path</Label>
                 <Input
-                  className="h-10 font-mono text-xs"
+                  className="h-10 font-mono text-sm"
                   value={String((settings.obfs_settings as { path?: string })?.path ?? '')}
                   onChange={(e) => patchNested('obfs_settings', { path: e.target.value })}
                 />
@@ -732,7 +732,7 @@ export function ProtocolFields({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Plugin</Label>
+              <Label className="text-sm text-muted-foreground">Plugin</Label>
               <Select
                 value={String(settings.plugin || 'none')}
                 onValueChange={(v) => patch({ plugin: v === 'none' ? '' : v })}
@@ -751,9 +751,9 @@ export function ProtocolFields({
             </div>
             {Boolean(settings.plugin) && (
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Plugin Options</Label>
+                <Label className="text-sm text-muted-foreground">Plugin Options</Label>
                 <Input
-                  className="h-10 font-mono text-xs"
+                  className="h-10 font-mono text-sm"
                   value={String(settings.plugin_opts ?? '')}
                   onChange={(e) => patch({ plugin_opts: e.target.value })}
                 />
@@ -767,7 +767,7 @@ export function ProtocolFields({
         <div className="space-y-4">
           <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.version')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.version')}</Label>
               <Select
                 value={String(settings.version ?? 2)}
                 onValueChange={(v) => patch({ version: Number(v) })}
@@ -782,11 +782,11 @@ export function ProtocolFields({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.upMbps')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.upMbps')}</Label>
               <Input
                 type="number"
                 min={0}
-                className="h-10 font-mono text-xs"
+                className="h-10 font-mono text-sm"
                 value={hy2Bw?.up ?? ''}
                 onChange={(e) =>
                   patchNested('bandwidth', {
@@ -797,11 +797,11 @@ export function ProtocolFields({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.downMbps')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.downMbps')}</Label>
               <Input
                 type="number"
                 min={0}
-                className="h-10 font-mono text-xs"
+                className="h-10 font-mono text-sm"
                 value={hy2Bw?.down ?? ''}
                 onChange={(e) =>
                   patchNested('bandwidth', {
@@ -816,7 +816,7 @@ export function ProtocolFields({
           {Number(settings.version ?? 2) === 2 && (
             <div className="space-y-3 rounded-lg border bg-[var(--xb-panel)] p-4">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-medium">{t('serverNode.hy2Obfs')}</Label>
+                <Label className="text-sm font-medium">{t('serverNode.hy2Obfs')}</Label>
                 <Switch
                   checked={Boolean((settings.obfs as { open?: boolean })?.open)}
                   onCheckedChange={(checked) => patchNested('obfs', { open: checked })}
@@ -837,7 +837,7 @@ export function ProtocolFields({
                     </SelectContent>
                   </Select>
                   <Input
-                    className="h-10 font-mono text-xs"
+                    className="h-10 font-mono text-sm"
                     value={String((settings.obfs as { password?: string })?.password ?? '')}
                     onChange={(e) => patchNested('obfs', { password: e.target.value })}
                     placeholder={t('serverNode.obfsPasswordPlaceholder')}
@@ -872,7 +872,7 @@ export function ProtocolFields({
         <div className="space-y-4">
           <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('serverNode.version')}</Label>
+              <Label className="text-sm text-muted-foreground">{t('serverNode.version')}</Label>
               <Select
                 value={String(settings.version ?? 5)}
                 onValueChange={(v) => patch({ version: Number(v) })}
@@ -887,7 +887,7 @@ export function ProtocolFields({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label className="text-sm text-muted-foreground">
                 {t('serverNode.congestionControl')}
               </Label>
               <Select
@@ -905,7 +905,7 @@ export function ProtocolFields({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">UDP Relay Mode</Label>
+              <Label className="text-sm text-muted-foreground">UDP Relay Mode</Label>
               <Select
                 value={String(settings.udp_relay_mode || 'native')}
                 onValueChange={(v) => patch({ udp_relay_mode: v })}
@@ -922,7 +922,7 @@ export function ProtocolFields({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">ALPN</Label>
+            <Label className="text-sm text-muted-foreground">ALPN</Label>
             <div className="flex flex-wrap gap-4 rounded-lg border bg-[var(--input-bg)] px-3.5 py-2.5">
               {TUIC_ALPN_OPTIONS.map((alpn) => {
                 const current = Array.isArray(settings.alpn)
@@ -956,7 +956,7 @@ export function ProtocolFields({
           {renderTlsSettings(false)}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Padding Scheme</Label>
+              <Label className="text-sm text-muted-foreground">Padding Scheme</Label>
               <Button
                 type="button"
                 variant="ghost"
@@ -970,7 +970,7 @@ export function ProtocolFields({
             </div>
             <Textarea
               rows={5}
-              className="font-mono text-xs"
+              className="font-mono text-sm"
               value={
                 Array.isArray(settings.padding_scheme)
                   ? (settings.padding_scheme as string[]).join('\n')
@@ -992,7 +992,7 @@ export function ProtocolFields({
       {(protocol === 'socks' || protocol === 'naive' || protocol === 'http') && (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
+            <Label className="text-sm text-muted-foreground">{t('serverNode.tlsSecurity')}</Label>
             <Select
               value={String(Number(settings.tls ?? 0))}
               onValueChange={(v) => patch({ tls: Number(v) })}
@@ -1013,7 +1013,7 @@ export function ProtocolFields({
       {protocol === 'mieru' && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Transport</Label>
+            <Label className="text-sm text-muted-foreground">Transport</Label>
             <Select
               value={String(settings.transport || 'TCP')}
               onValueChange={(v) => patch({ transport: v })}
@@ -1028,9 +1028,9 @@ export function ProtocolFields({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Traffic Pattern</Label>
+            <Label className="text-sm text-muted-foreground">Traffic Pattern</Label>
             <Input
-              className="h-10 font-mono text-xs"
+              className="h-10 font-mono text-sm"
               value={String(settings.traffic_pattern ?? '')}
               onChange={(e) => patch({ traffic_pattern: e.target.value })}
               placeholder="Optional"

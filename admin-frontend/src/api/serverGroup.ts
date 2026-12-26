@@ -11,7 +11,7 @@ export interface ServerGroupItem {
 
 export async function fetchServerGroups(): Promise<ServerGroupItem[]> {
   const res = await adminApiRequest<ServerGroupItem[]>('/server/group/fetch');
-  return res.data || [];
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 export async function saveServerGroup(payload: {

@@ -16,10 +16,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatBytes, getTrafficUsageTone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+export type UserTrafficLogsTarget = Pick<UserRecord, 'id' | 'email'> &
+  Partial<Pick<UserRecord, 'u' | 'd' | 'transfer_enable'>>;
+
 interface UserTrafficLogsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  user: UserRecord | null;
+  user: UserTrafficLogsTarget | null;
 }
 
 function formatRecordDate(ts: number, recordType?: string): string {
@@ -69,6 +72,10 @@ export function UserTrafficLogsDialog({
 
   const records = statsQuery.data?.data ?? [];
   const total = statsQuery.data?.total ?? 0;
+  const dailyTotals = statsQuery.data?.daily_totals ?? {};
+  const dailySummaryEntries = Object.entries(dailyTotals)
+    .map(([key, value]) => ({ recordAt: Number(key), key, ...value }))
+    .sort((a, b) => b.recordAt - a.recordAt);
   const currentUser = userInfoQuery.data ?? user;
   const isRefreshing = statsQuery.isFetching || userInfoQuery.isFetching;
 
@@ -82,7 +89,7 @@ export function UserTrafficLogsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-4 overflow-hidden">
+      <DialogContent className="flex max-h-[85vh] max-w-3xl flex-col gap-4 overflow-hidden">
         <DialogHeader className="pr-8">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -143,6 +150,43 @@ export function UserTrafficLogsDialog({
           </div>
         )}
 
+        {dailySummaryEntries.length > 0 && (
+          <div className="space-y-1.5 rounded-lg border bg-muted/15 p-3">
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span>{t('userManage.trafficLogs.dailySummary')}</span>
+              <span className="text-[11px] font-normal text-muted-foreground">
+                {t('userManage.trafficLogs.dailySummaryHint')}
+              </span>
+            </div>
+            <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+              {dailySummaryEntries.map((entry) => (
+                <div
+                  key={entry.key}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border bg-background/80 px-2.5 py-1.5 text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-medium">{formatRecordDate(entry.recordAt)}</span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {t('userManage.trafficLogs.nodeCount', { count: entry.count })}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 font-mono text-[11px]">
+                    <span className="text-muted-foreground">
+                      ↑ {formatBytes(entry.u)}
+                    </span>
+                    <span className="text-muted-foreground">
+                      ↓ {formatBytes(entry.d)}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {formatBytes(entry.total)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 overflow-auto rounded-lg border">
           {statsQuery.isLoading ? (
             <div className="space-y-2 p-4">
@@ -172,11 +216,14 @@ export function UserTrafficLogsDialog({
               <span>{t('userManage.trafficLogs.empty')}</span>
             </div>
           ) : (
-            <table className="w-full min-w-[440px] text-sm">
+            <table className="w-full min-w-[560px] text-sm">
               <thead className="sticky top-0 border-b bg-muted/60 text-left text-xs text-muted-foreground backdrop-blur-sm">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-2.5 font-medium">
                     {t('userManage.trafficLogs.recordDate')}
+                  </th>
+                  <th className="whitespace-nowrap px-4 py-2.5 font-medium">
+                    {t('userManage.trafficLogs.nodeName')}
                   </th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-medium">
                     {t('userManage.trafficLogs.upload')}
@@ -202,9 +249,18 @@ export function UserTrafficLogsDialog({
                   const actualUpload = rate > 0 ? billedUpload / rate : billedUpload;
                   const actualDownload = rate > 0 ? billedDownload / rate : billedDownload;
                   return (
-                    <tr key={row.id} className="hover:bg-muted/30">
+                    <tr key={`${row.id}-${row.server_id ?? 'legacy'}`} className="hover:bg-muted/30">
                       <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">
                         {formatRecordDate(row.record_at, row.record_type)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs">
+                        {row.server_name ? (
+                          <span className="font-medium">{row.server_name}</span>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {t('userManage.trafficLogs.legacyNode')}
+                          </span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">
                         {formatBytes(actualUpload)}

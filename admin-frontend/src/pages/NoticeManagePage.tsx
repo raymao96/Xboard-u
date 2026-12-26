@@ -53,6 +53,8 @@ export default function NoticeManagePage() {
   const dragSort = useDragSort<NoticeRecord>();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState('');
   const [editing, setEditing] = useState<NoticeRecord | null>(null);
   const [deleting, setDeleting] = useState<NoticeRecord | null>(null);
 
@@ -62,6 +64,28 @@ export default function NoticeManagePage() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [show, setShow] = useState(false);
+
+  const serializeNoticeSnapshot = (data: {
+    title: string;
+    content: string;
+    imgUrl: string;
+    tags: string[];
+    tagInput: string;
+    show: boolean;
+  }) => JSON.stringify(data);
+
+  const isDirty =
+    dialogOpen &&
+    initialSnapshot !== '' &&
+    serializeNoticeSnapshot({ title, content, imgUrl, tags, tagInput, show }) !== initialSnapshot;
+
+  const requestCloseDialog = () => {
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      setDialogOpen(false);
+    }
+  };
 
   const noticesQuery = useQuery({
     queryKey: ['admin-notices'],
@@ -136,17 +160,44 @@ export default function NoticeManagePage() {
     setTags([]);
     setTagInput('');
     setShow(false);
+    setInitialSnapshot(
+      serializeNoticeSnapshot({
+        title: '',
+        content: '',
+        imgUrl: '',
+        tags: [],
+        tagInput: '',
+        show: false,
+      }),
+    );
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
   const openEdit = (notice: NoticeRecord) => {
+    const nextTitle = notice.title;
+    const nextContent = notice.content;
+    const nextImgUrl = notice.img_url ?? '';
+    const nextTags = Array.isArray(notice.tags) ? notice.tags : [];
+    const nextShow = Boolean(notice.show);
     setEditing(notice);
-    setTitle(notice.title);
-    setContent(notice.content);
-    setImgUrl(notice.img_url ?? '');
-    setTags(Array.isArray(notice.tags) ? notice.tags : []);
+    setTitle(nextTitle);
+    setContent(nextContent);
+    setImgUrl(nextImgUrl);
+    setTags(nextTags);
     setTagInput('');
-    setShow(Boolean(notice.show));
+    setShow(nextShow);
+    setInitialSnapshot(
+      serializeNoticeSnapshot({
+        title: nextTitle,
+        content: nextContent,
+        imgUrl: nextImgUrl,
+        tags: nextTags,
+        tagInput: '',
+        show: nextShow,
+      }),
+    );
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
@@ -231,7 +282,7 @@ export default function NoticeManagePage() {
                   setPage(1);
                 }}
                 placeholder={t('notice.searchPlaceholder')}
-                className="h-8 pl-9 text-xs"
+                className="h-8 pl-9 text-sm"
               />
             </div>
 
@@ -273,6 +324,25 @@ export default function NoticeManagePage() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
+        ) : noticesQuery.isError ? (
+          <div role="alert" className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
+            <p className="text-sm text-destructive">
+              {noticesQuery.error instanceof Error
+                ? noticesQuery.error.message
+                : t('error.500.description')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void noticesQuery.refetch()}
+              disabled={noticesQuery.isFetching}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${noticesQuery.isFetching ? 'animate-spin' : ''}`}
+              />
+              {t('common.refresh')}
+            </Button>
+          </div>
         ) : (
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
@@ -298,9 +368,9 @@ export default function NoticeManagePage() {
                   </button>
                 </th>
                 <th className="w-28 px-3 py-3 font-medium">{t('notice.show')}</th>
-                <th className="px-3 py-3 font-medium">{t('notice.title')}</th>
+                <th className="px-3 py-3 pr-4 font-medium">{t('notice.title')}</th>
                 {!dragSort.isSortMode && (
-                  <th className="sticky right-0 w-28 border-l bg-card/95 px-4 py-3 text-right font-medium backdrop-blur-sm">
+                  <th className="sticky right-0 w-28 border-l bg-card px-4 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                     {t('common.actions')}
                   </th>
                 )}
@@ -329,7 +399,7 @@ export default function NoticeManagePage() {
                           </div>
                         </td>
                       )}
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                         #{notice.id}
                       </td>
                       <td className="px-3 py-3">
@@ -339,9 +409,9 @@ export default function NoticeManagePage() {
                           onCheckedChange={() => toggleMutation.mutate(notice.id)}
                         />
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="max-w-[460px] px-3 py-3 pr-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{notice.title}</span>
+                          <span className="max-w-[360px] truncate font-medium" title={notice.title}>{notice.title}</span>
                           {notice.img_url && (
                             <Badge variant="outline" className="gap-1 text-[10px]">
                               <ImageIcon className="h-3 w-3" />
@@ -356,7 +426,7 @@ export default function NoticeManagePage() {
                         </div>
                       </td>
                       {!dragSort.isSortMode && (
-                        <td className="sticky right-0 border-l bg-card/95 px-4 py-3 text-right backdrop-blur-sm">
+                        <td className="sticky right-0 border-l bg-card px-4 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                           <div className="inline-flex items-center gap-1">
                             <Button
                               variant="ghost"
@@ -398,8 +468,22 @@ export default function NoticeManagePage() {
         />
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(next) => {
+          if (next) setDialogOpen(true);
+          else requestCloseDialog();
+        }}
+      >
+        <DialogContent
+          className="flex max-h-[90vh] max-w-4xl flex-col gap-0 overflow-hidden p-0"
+          onInteractOutside={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => {
+            e.preventDefault();
+            requestCloseDialog();
+          }}
+        >
           <DialogHeader className="shrink-0 border-b bg-[var(--xb-heading)] px-6 py-4">
             <DialogTitle>{editing ? t('notice.editTitle') : t('notice.createTitle')}</DialogTitle>
             <DialogDescription>{t('notice.dialogDescription')}</DialogDescription>
@@ -408,7 +492,7 @@ export default function NoticeManagePage() {
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('notice.title')}</Label>
+                <Label className="text-sm">{t('notice.title')}</Label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -417,7 +501,7 @@ export default function NoticeManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('notice.content')}</Label>
+                <Label className="text-sm">{t('notice.content')}</Label>
                 <MarkdownEditor
                   value={content}
                   onChange={setContent}
@@ -426,7 +510,7 @@ export default function NoticeManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('notice.imgUrl')}</Label>
+                <Label className="text-sm">{t('notice.imgUrl')}</Label>
                 <Input
                   value={imgUrl}
                   onChange={(e) => setImgUrl(e.target.value)}
@@ -436,7 +520,7 @@ export default function NoticeManagePage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('notice.tags')}</Label>
+                  <Label className="text-sm">{t('notice.tags')}</Label>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {tags.map((tag) => (
                       <Badge key={tag} variant="secondary" className="gap-1">
@@ -460,7 +544,7 @@ export default function NoticeManagePage() {
                       }
                     }}
                     placeholder={t('notice.tagsPlaceholder')}
-                    className="h-8 text-xs"
+                    className="h-8 text-sm"
                   />
                 </div>
 
@@ -478,7 +562,7 @@ export default function NoticeManagePage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setDialogOpen(false)}
+                onClick={requestCloseDialog}
                 disabled={saveMutation.isPending}
               >
                 {t('common.cancel')}
@@ -503,6 +587,19 @@ export default function NoticeManagePage() {
         loading={dropMutation.isPending}
         onConfirm={() => {
           if (deleting) dropMutation.mutate(deleting.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title={t('common.unsavedChangesTitle')}
+        description={t('common.unsavedChangesDesc')}
+        confirmLabel={t('common.discardChanges')}
+        destructive
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          setDialogOpen(false);
         }}
       />
     </div>
