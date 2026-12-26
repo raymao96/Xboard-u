@@ -78,7 +78,7 @@ import { PROTOCOL_LIST, PROTOCOL_MAP } from '@/lib/serverPresets';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-type SortKey = 'default' | 'id' | 'online';
+type SortKey = 'default' | 'id' | 'online' | 'monthly_traffic';
 
 export default function ServerManagePage() {
   const { t } = useTranslation();
@@ -138,20 +138,38 @@ export default function ServerManagePage() {
     queryFn: fetchServerMachines,
   });
 
+  const nodes = useMemo(
+    () => (Array.isArray(nodesQuery.data) ? nodesQuery.data : []),
+    [nodesQuery.data],
+  );
+  const groups = useMemo(
+    () => (Array.isArray(groupsQuery.data) ? groupsQuery.data : []),
+    [groupsQuery.data],
+  );
+  const routes = useMemo(
+    () => (Array.isArray(routesQuery.data) ? routesQuery.data : []),
+    [routesQuery.data],
+  );
+  const machines = useMemo(
+    () => (Array.isArray(machinesQuery.data) ? machinesQuery.data : []),
+    [machinesQuery.data],
+  );
+
   const machineNameMap = useMemo(() => {
     const map = new Map<number, string>();
-    for (const m of machinesQuery.data ?? []) {
+    for (const m of machines) {
       map.set(m.id, m.name);
     }
     return map;
-  }, [machinesQuery.data]);
+  }, [machines]);
 
   const filteredNodes = useMemo(() => {
-    const list = [...(nodesQuery.data ?? [])];
+    const list = [...nodes];
     const q = search.trim().toLowerCase();
     const filtered = list.filter((node) => {
       if (protocolFilter !== 'all' && node.type !== protocolFilter) return false;
-      if (groupFilter !== 'all' && !(node.group_ids ?? []).includes(Number(groupFilter))) {
+      const nodeGroupIds = Array.isArray(node.group_ids) ? node.group_ids : [];
+      if (groupFilter !== 'all' && !nodeGroupIds.includes(Number(groupFilter))) {
         return false;
       }
       if (machineFilter === 'unbound' && node.machine_id) return false;
@@ -168,26 +186,31 @@ export default function ServerManagePage() {
       if (statusFilter === 'hidden' && Boolean(node.show)) return false;
 
       if (!q) return true;
+      const nodeTags = Array.isArray(node.tags) ? node.tags : [];
       return (
         node.name.toLowerCase().includes(q) ||
         node.host.toLowerCase().includes(q) ||
         String(node.id).includes(q) ||
         (node.code ?? '').toLowerCase().includes(q) ||
-        (node.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
+        nodeTags.some((tag) => tag.toLowerCase().includes(q))
       );
     });
 
     if (sortKey !== 'default') {
       filtered.sort((a, b) => {
         const cmp =
-          sortKey === 'id' ? a.id - b.id : Number(a.online ?? 0) - Number(b.online ?? 0);
+          sortKey === 'id'
+            ? a.id - b.id
+            : sortKey === 'online'
+              ? Number(a.online ?? 0) - Number(b.online ?? 0)
+              : Number(a.u ?? 0) + Number(a.d ?? 0) - (Number(b.u ?? 0) + Number(b.d ?? 0));
         return sortAsc ? cmp : -cmp;
       });
     }
 
     return filtered;
   }, [
-    nodesQuery.data,
+    nodes,
     search,
     protocolFilter,
     groupFilter,
@@ -219,7 +242,8 @@ export default function ServerManagePage() {
     setSelectedIds((ids) => ids.length ? ids.filter((id) => visible.has(id)) : ids);
   }, [pagedNodes]);
 
-  const toggleSort = (key: 'id' | 'online') => {
+  const toggleSort = (key: 'id' | 'online' | 'monthly_traffic') => {
+    if (dragSort.isSortMode) return;
     if (sortKey === key) setSortAsc((v) => !v);
     else {
       setSortKey(key);
@@ -458,7 +482,7 @@ export default function ServerManagePage() {
           <SelectContent>
             <SelectItem value="all">{t('serverNode.allMachines')}</SelectItem>
             <SelectItem value="unbound">{t('serverNode.unboundMachine')}</SelectItem>
-            {(machinesQuery.data ?? []).map((m) => (
+            {machines.map((m) => (
               <SelectItem key={m.id} value={String(m.id)}>
                 {m.name}
               </SelectItem>
@@ -478,7 +502,7 @@ export default function ServerManagePage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('serverNode.allGroups')}</SelectItem>
-            {(groupsQuery.data ?? []).map((g) => (
+            {groups.map((g) => (
               <SelectItem key={g.id} value={String(g.id)}>
                 {g.name}
               </SelectItem>
@@ -570,7 +594,7 @@ export default function ServerManagePage() {
         </DropdownMenu>
 
         <div className="ml-auto flex items-center gap-2">
-          {(nodesQuery.data?.length ?? 0) > 0 && filteredNodes.length > 0 && (
+          {nodes.length > 0 && filteredNodes.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -578,7 +602,7 @@ export default function ServerManagePage() {
               onClick={() => {
                 setSelectedIds([]);
                 setSortKey('default');
-                dragSort.enterSortMode(nodesQuery.data ?? []);
+                dragSort.enterSortMode(nodes);
               }}
             >
               {t('common.editSort')}
@@ -614,7 +638,25 @@ export default function ServerManagePage() {
                 <th className="w-10 px-2 py-3" />
                 <th className="px-3 py-3 font-medium">{t('serverNode.nodeId')}</th>
                 <th className="px-3 py-3 font-medium">{t('serverNode.nodeCol')}</th>
-                <th className="px-3 py-3 font-medium">{t('serverNode.traffic')}</th>
+                <th className="px-3 py-3 font-medium">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 hover:text-foreground disabled:cursor-default disabled:opacity-70 cursor-pointer"
+                    onClick={() => toggleSort('monthly_traffic')}
+                    disabled={dragSort.isSortMode}
+                  >
+                    {t('serverNode.monthlyTraffic')}
+                    {sortKey === 'monthly_traffic' ? (
+                      sortAsc ? (
+                        <ArrowUp className="h-3 w-3" />
+                      ) : (
+                        <ArrowDown className="h-3 w-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3" />
+                    )}
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -636,12 +678,12 @@ export default function ServerManagePage() {
                         <GripVertical className="h-4 w-4 cursor-move text-muted-foreground" />
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground">
                       {node.id}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium">{node.name}</span>
+                        <span className="whitespace-nowrap font-medium">{node.name}</span>
                         <Badge variant="outline" className={meta?.badgeClass ?? ''}>
                           {meta?.label ?? node.type}
                         </Badge>
@@ -657,9 +699,12 @@ export default function ServerManagePage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-xs">
+                    <td className="whitespace-nowrap px-3 py-3 text-xs">
                       <div className={cn('font-mono', trafficTone.textClass)}>
                         {formatBytes(usedBytes)}
+                      </div>
+                      <div className="font-mono text-[10px] text-muted-foreground">
+                        ↑ {formatBytes(Number(node.u ?? 0))} · ↓ {formatBytes(Number(node.d ?? 0))}
                       </div>
                       {limitBytes > 0 && (
                         <div className="mt-1 w-24 space-y-0.5">
@@ -681,7 +726,7 @@ export default function ServerManagePage() {
             </tbody>
           </table>
         ) : (
-          <table className="w-full min-w-[1040px] text-sm">
+          <table className="w-full min-w-[1240px] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="w-10 px-3 py-3">
@@ -731,9 +776,26 @@ export default function ServerManagePage() {
                   </button>
                 </th>
                 <th className="px-3 py-3 font-medium">{t('serverNode.rate')}</th>
-                <th className="px-3 py-3 font-medium">{t('serverNode.groups')}</th>
-                <th className="px-3 py-3 font-medium">{t('serverNode.traffic')}</th>
-                <th className="sticky right-0 border-l bg-card/95 px-3 py-3 text-right font-medium backdrop-blur-sm">
+                <th className="min-w-[140px] max-w-[200px] whitespace-nowrap px-3 py-3 font-medium">{t('serverNode.groups')}</th>
+                <th className="min-w-[180px] whitespace-nowrap px-3 py-3 pr-5 font-medium">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 hover:text-foreground cursor-pointer"
+                    onClick={() => toggleSort('monthly_traffic')}
+                  >
+                    {t('serverNode.monthlyTraffic')}
+                    {sortKey === 'monthly_traffic' ? (
+                      sortAsc ? (
+                        <ArrowUp className="h-3 w-3" />
+                      ) : (
+                        <ArrowDown className="h-3 w-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3" />
+                    )}
+                  </button>
+                </th>
+                <th className="sticky right-0 border-l bg-card px-3 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                   {t('common.actions')}
                 </th>
               </tr>
@@ -765,7 +827,7 @@ export default function ServerManagePage() {
                           onCheckedChange={(c) => toggleSelectOne(node.id, Boolean(c))}
                         />
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground">
                         {node.id}
                       </td>
                       <td className="px-3 py-3">
@@ -778,7 +840,7 @@ export default function ServerManagePage() {
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium">{node.name}</span>
+                          <span className="whitespace-nowrap font-medium">{node.name}</span>
                           <Badge variant="outline" className={meta?.badgeClass ?? ''}>
                             {meta?.label ?? node.type}
                           </Badge>
@@ -793,9 +855,9 @@ export default function ServerManagePage() {
                             </Badge>
                           )}
                         </div>
-                        {(node.tags ?? []).length > 0 && (
+                        {Array.isArray(node.tags) && node.tags.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
-                            {node.tags?.map((tag) => (
+                            {node.tags.map((tag) => (
                               <Badge
                                 key={tag}
                                 variant="secondary"
@@ -807,7 +869,7 @@ export default function ServerManagePage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         {node.machine_id ? (
                           <Badge variant="outline" className="font-normal">
                             {machineNameMap.get(node.machine_id) || `#${node.machine_id}`}
@@ -818,7 +880,7 @@ export default function ServerManagePage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                         <div>
                           {node.host}:{node.port}
                         </div>
@@ -828,21 +890,21 @@ export default function ServerManagePage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="whitespace-nowrap px-3 py-3">
                         <div className="flex items-center gap-1.5 text-xs">
                           <span
                             className={`h-2 w-2 rounded-full ${
                               avail === 2
-                                ? 'bg-emerald-500'
+                                ? 'bg-foreground'
                                 : avail === 1
-                                  ? 'bg-amber-500'
+                                  ? 'bg-foreground/50'
                                   : 'bg-muted-foreground/40'
                             }`}
                           />
                           <span className="font-mono">{node.online ?? 0}</span>
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                         <span>{node.rate}x</span>
                         {node.rate_time_enable && (
                           <Badge variant="outline" className="ml-1 px-1 py-0 text-[10px]">
@@ -850,22 +912,25 @@ export default function ServerManagePage() {
                           </Badge>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="min-w-[140px] max-w-[200px] px-3 py-3 text-xs">
                         <div className="flex flex-wrap gap-1">
-                          {(node.groups ?? []).length === 0 ? (
+                          {!Array.isArray(node.groups) || node.groups.length === 0 ? (
                             <span className="text-muted-foreground">—</span>
                           ) : (
-                            (node.groups ?? []).map((g) => (
-                              <Badge key={g.id} variant="outline" className="text-[10px]">
+                            node.groups.map((g) => (
+                              <Badge key={g.id} variant="outline" className="whitespace-nowrap text-[10px]">
                                 {g.name}
                               </Badge>
                             ))
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="min-w-[180px] whitespace-nowrap px-3 py-3 pr-5 text-xs">
                         <div className={cn('font-mono', trafficTone.textClass)}>
                           {formatBytes(usedBytes)}
+                        </div>
+                        <div className="font-mono text-[10px] text-muted-foreground">
+                          ↑ {formatBytes(Number(node.u ?? 0))} · ↓ {formatBytes(Number(node.d ?? 0))}
                         </div>
                         {limitBytes > 0 && (
                           <div className="mt-1 w-24 space-y-0.5">
@@ -881,7 +946,7 @@ export default function ServerManagePage() {
                           </div>
                         )}
                       </td>
-                      <td className="sticky right-0 border-l bg-card/95 px-3 py-3 text-right backdrop-blur-sm">
+                      <td className="sticky right-0 border-l bg-card px-3 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm">
@@ -942,10 +1007,10 @@ export default function ServerManagePage() {
         onOpenChange={setEditorOpen}
         editing={editingNode}
         openAdvancedOnStart={openAdvancedOnStart}
-        allNodes={nodesQuery.data ?? []}
-        groups={groupsQuery.data ?? []}
-        routes={routesQuery.data ?? []}
-        machines={machinesQuery.data ?? []}
+        allNodes={nodes}
+        groups={groups}
+        routes={routes}
+        machines={machines}
       />
 
       {/* Batch Bind Machine Dialog */}
@@ -960,7 +1025,7 @@ export default function ServerManagePage() {
             })}</DialogDescription>
           </DialogHeader>
           <div className="flex max-h-56 flex-wrap gap-3 overflow-y-auto">
-            {(groupsQuery.data ?? []).map((group) => (
+            {groups.map((group) => (
               <label key={group.id} className="flex items-center gap-1.5 text-sm">
                 <Checkbox checked={batchGroups.includes(group.id)} disabled={groupMutation.isPending}
                   onCheckedChange={(checked) => setBatchGroups((ids) =>
@@ -968,7 +1033,7 @@ export default function ServerManagePage() {
                 {group.name}
               </label>
             ))}
-            {!groupsQuery.data?.length && <span>{t('serverGroup.empty')}</span>}
+            {!groups.length && <span>{t('serverGroup.empty')}</span>}
           </div>
           {groupBatch?.action === 'remove' && (
             <p className={cn('text-sm', preview.empty > 0 && 'font-medium text-destructive')}>
@@ -1007,7 +1072,7 @@ export default function ServerManagePage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t('serverNode.unboundMachine')}</SelectItem>
-                {(machinesQuery.data ?? []).map((m) => (
+                {machines.map((m) => (
                   <SelectItem key={m.id} value={String(m.id)}>
                     #{m.id} {m.name}
                   </SelectItem>

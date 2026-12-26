@@ -57,6 +57,7 @@ export default function KnowledgeManagePage() {
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [sortKey, setSortKey] = useState<SortKey>('default');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
@@ -64,6 +65,8 @@ export default function KnowledgeManagePage() {
   const dragSort = useDragSort<KnowledgeSummaryItem>();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [loadingDetailId, setLoadingDetailId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<KnowledgeSummaryItem | null>(null);
@@ -73,6 +76,27 @@ export default function KnowledgeManagePage() {
   const [language, setLanguage] = useState('zh-CN');
   const [body, setBody] = useState('');
   const [show, setShow] = useState(false);
+
+  const serializeKnowledgeSnapshot = (data: {
+    title: string;
+    category: string;
+    language: string;
+    body: string;
+    show: boolean;
+  }) => JSON.stringify(data);
+
+  const isDirty =
+    dialogOpen &&
+    initialSnapshot !== '' &&
+    serializeKnowledgeSnapshot({ title, category, language, body, show }) !== initialSnapshot;
+
+  const requestCloseDialog = () => {
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      setDialogOpen(false);
+    }
+  };
 
   const listQuery = useQuery({
     queryKey: ['admin-knowledge'],
@@ -94,6 +118,9 @@ export default function KnowledgeManagePage() {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) {
         return false;
       }
+      if (languageFilter !== 'all' && item.language !== languageFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -112,7 +139,7 @@ export default function KnowledgeManagePage() {
       });
     }
     return filtered;
-  }, [listQuery.data, search, categoryFilter, sortKey, sortAsc]);
+  }, [listQuery.data, search, categoryFilter, languageFilter, sortKey, sortAsc]);
 
   const pagedItems = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -172,6 +199,16 @@ export default function KnowledgeManagePage() {
     setLanguage('zh-CN');
     setBody('');
     setShow(false);
+    setInitialSnapshot(
+      serializeKnowledgeSnapshot({
+        title: '',
+        category: '',
+        language: 'zh-CN',
+        body: '',
+        show: false,
+      }),
+    );
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
@@ -179,12 +216,27 @@ export default function KnowledgeManagePage() {
     setLoadingDetailId(item.id);
     try {
       const detail = await fetchKnowledgeDetail(item.id);
+      const nextTitle = detail.title ?? '';
+      const nextCategory = detail.category ?? '';
+      const nextLanguage = detail.language || 'zh-CN';
+      const nextBody = detail.body ?? '';
+      const nextShow = Boolean(detail.show);
       setEditingId(detail.id);
-      setTitle(detail.title ?? '');
-      setCategory(detail.category ?? '');
-      setLanguage(detail.language || 'zh-CN');
-      setBody(detail.body ?? '');
-      setShow(Boolean(detail.show));
+      setTitle(nextTitle);
+      setCategory(nextCategory);
+      setLanguage(nextLanguage);
+      setBody(nextBody);
+      setShow(nextShow);
+      setInitialSnapshot(
+        serializeKnowledgeSnapshot({
+          title: nextTitle,
+          category: nextCategory,
+          language: nextLanguage,
+          body: nextBody,
+          show: nextShow,
+        }),
+      );
+      setDiscardConfirmOpen(false);
       setDialogOpen(true);
     } finally {
       setLoadingDetailId(null);
@@ -270,7 +322,7 @@ export default function KnowledgeManagePage() {
                   setPage(1);
                 }}
                 placeholder={t('knowledge.searchPlaceholder')}
-                className="h-8 pl-9 text-xs"
+                className="h-8 pl-9 text-sm"
               />
             </div>
 
@@ -289,6 +341,26 @@ export default function KnowledgeManagePage() {
                 {categories.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={languageFilter}
+              onValueChange={(v) => {
+                setLanguageFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-8 w-[140px] text-xs">
+                <SelectValue placeholder={t('knowledge.allLanguages')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('knowledge.allLanguages')}</SelectItem>
+                {KNOWLEDGE_LANGUAGES.map((lang) => (
+                  <SelectItem key={lang.value} value={lang.value}>
+                    {lang.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -393,7 +465,7 @@ export default function KnowledgeManagePage() {
                   </button>
                 </th>
                 {!dragSort.isSortMode && (
-                  <th className="sticky right-0 w-28 border-l bg-card/95 px-4 py-3 text-right font-medium backdrop-blur-sm">
+                  <th className="sticky right-0 w-28 border-l bg-card px-4 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                     {t('common.actions')}
                   </th>
                 )}
@@ -423,7 +495,7 @@ export default function KnowledgeManagePage() {
                           </div>
                         </td>
                       )}
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                         #{item.id}
                       </td>
                       <td className="px-3 py-3">
@@ -433,12 +505,12 @@ export default function KnowledgeManagePage() {
                           onCheckedChange={() => toggleMutation.mutate(item.id)}
                         />
                       </td>
-                      <td className="px-3 py-3 font-medium">{item.title}</td>
-                      <td className="px-3 py-3">
+                      <td className="max-w-[420px] truncate px-3 py-3 font-medium" title={item.title}>{item.title}</td>
+                      <td className="whitespace-nowrap px-3 py-3 pr-4">
                         <Badge variant="outline">{item.category}</Badge>
                       </td>
                       {!dragSort.isSortMode && (
-                        <td className="sticky right-0 border-l bg-card/95 px-4 py-3 text-right backdrop-blur-sm">
+                        <td className="sticky right-0 border-l bg-card px-4 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                           <div className="inline-flex items-center gap-1">
                             <Button
                               variant="ghost"
@@ -484,8 +556,21 @@ export default function KnowledgeManagePage() {
         />
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(next) => {
+          if (next) setDialogOpen(true);
+          else requestCloseDialog();
+        }}
+      >
+        <DialogContent
+          className="flex max-h-[90vh] max-w-4xl flex-col gap-0 overflow-hidden p-0"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => {
+            e.preventDefault();
+            requestCloseDialog();
+          }}
+        >
           <DialogHeader className="shrink-0 border-b bg-[var(--xb-heading)] px-6 py-4">
             <DialogTitle>
               {editingId ? t('knowledge.editTitle') : t('knowledge.createTitle')}
@@ -497,7 +582,7 @@ export default function KnowledgeManagePage() {
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('knowledge.title')}</Label>
+                  <Label className="text-sm">{t('knowledge.title')}</Label>
                   <Input
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -505,7 +590,7 @@ export default function KnowledgeManagePage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('knowledge.category')}</Label>
+                  <Label className="text-sm">{t('knowledge.category')}</Label>
                   <Input
                     list="knowledge-categories-list"
                     value={category}
@@ -522,7 +607,7 @@ export default function KnowledgeManagePage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{t('knowledge.language')}</Label>
+                  <Label className="text-sm">{t('knowledge.language')}</Label>
                   <Select value={language} onValueChange={setLanguage}>
                     <SelectTrigger>
                       <SelectValue placeholder={t('knowledge.languagePlaceholder')} />
@@ -547,7 +632,7 @@ export default function KnowledgeManagePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('knowledge.body')}</Label>
+                <Label className="text-sm">{t('knowledge.body')}</Label>
                 <MarkdownEditor
                   value={body}
                   onChange={setBody}
@@ -560,7 +645,7 @@ export default function KnowledgeManagePage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setDialogOpen(false)}
+                onClick={requestCloseDialog}
                 disabled={saveMutation.isPending}
               >
                 {t('common.cancel')}
@@ -585,6 +670,19 @@ export default function KnowledgeManagePage() {
         loading={dropMutation.isPending}
         onConfirm={() => {
           if (deleting) dropMutation.mutate(deleting.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title={t('common.unsavedChangesTitle')}
+        description={t('common.unsavedChangesDesc')}
+        confirmLabel={t('common.discardChanges')}
+        destructive
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          setDialogOpen(false);
         }}
       />
     </div>

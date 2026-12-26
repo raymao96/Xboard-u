@@ -8,6 +8,8 @@ export interface ConfigMappings {
     app_name: string;
     app_description: string;
     app_url: string | null;
+    frontend_url_cn?: string | null;
+    frontend_url_tw?: string | null;
     subscribe_url: string | null;
     try_out_plan_id: number;
     try_out_hour: number;
@@ -122,8 +124,11 @@ export interface PlanLite {
   name: string;
 }
 
+export type MailTemplateTheme = 'default' | 'default_tw';
+
 export interface MailTemplateSummary {
   name: string;
+  theme?: MailTemplateTheme;
   label: string;
   customized: boolean;
   subject: string | null;
@@ -132,6 +137,7 @@ export interface MailTemplateSummary {
 
 export interface MailTemplateDetail {
   name: string;
+  theme?: MailTemplateTheme;
   label: string;
   required_vars: string[];
   optional_vars: string[];
@@ -179,20 +185,28 @@ export async function fetchPlansLite(): Promise<PlanLite[]> {
   return Array.isArray(res.data) ? res.data : [];
 }
 
-export async function listMailTemplates(): Promise<MailTemplateSummary[]> {
-  const res = await adminApiRequest<MailTemplateSummary[]>('/mail/template/list');
+export async function listMailTemplates(
+  theme: MailTemplateTheme = 'default',
+): Promise<MailTemplateSummary[]> {
+  const res = await adminApiRequest<MailTemplateSummary[]>('/mail/template/list', {
+    params: { theme },
+  });
   return res.data;
 }
 
-export async function getMailTemplate(name: string): Promise<MailTemplateDetail> {
+export async function getMailTemplate(
+  name: string,
+  theme: MailTemplateTheme = 'default',
+): Promise<MailTemplateDetail> {
   const res = await adminApiRequest<MailTemplateDetail>('/mail/template/get', {
-    params: { name },
+    params: { name, theme },
   });
   return res.data;
 }
 
 export async function saveMailTemplate(payload: {
   name: string;
+  theme?: MailTemplateTheme;
   subject: string;
   content: string;
 }): Promise<boolean> {
@@ -203,16 +217,20 @@ export async function saveMailTemplate(payload: {
   return res.data;
 }
 
-export async function resetMailTemplate(name: string): Promise<boolean> {
+export async function resetMailTemplate(
+  name: string,
+  theme: MailTemplateTheme = 'default',
+): Promise<boolean> {
   const res = await adminApiRequest<boolean>('/mail/template/reset', {
     method: 'POST',
-    body: { name },
+    body: { name, theme },
   });
   return res.data;
 }
 
 export async function testMailTemplate(payload: {
   name: string;
+  theme?: MailTemplateTheme;
   email?: string;
 }): Promise<boolean> {
   const res = await adminApiRequest<boolean>('/mail/template/test', {

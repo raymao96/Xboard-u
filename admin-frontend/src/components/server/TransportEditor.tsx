@@ -231,7 +231,7 @@ export function TransportEditor({
         </div>
 
         {isLegacyIncompatible && (
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-md border border-border bg-muted p-2.5 text-xs text-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{t('serverNode.legacyNetworkWarning', { network: canonicalNet, kernel })}</span>
           </div>

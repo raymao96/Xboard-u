@@ -315,7 +315,7 @@ export default function PaymentConfigPage() {
                             </div>
                           </td>
                         )}
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                           #{item.id}
                         </td>
                         <td className="px-4 py-3">
@@ -325,11 +325,11 @@ export default function PaymentConfigPage() {
                             onCheckedChange={() => toggleMutation.mutate(item.id)}
                           />
                         </td>
-                        <td className="px-4 py-3 font-medium">{item.name}</td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3 font-medium">{item.name}</td>
+                        <td className="whitespace-nowrap px-4 py-3">
                           <Badge variant="secondary">{item.payment}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                           {[
                             item.handling_fee_fixed
                               ? formatCurrency(item.handling_fee_fixed)

@@ -180,8 +180,8 @@ function GrowthPill({ value }: { value: number }) {
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-medium tabular-nums',
-        positive && 'text-emerald-600 dark:text-emerald-400',
-        negative && 'text-rose-600 dark:text-rose-400',
+        positive && 'text-foreground',
+        negative && 'text-muted-foreground',
         !positive && !negative && 'text-muted-foreground',
       )}
     >
@@ -400,7 +400,7 @@ export default function DashboardPage() {
                       <span
                         className={cn(
                           'h-1.5 w-1.5 rounded-full',
-                          sysStatus.schedule ? 'bg-emerald-500' : 'bg-rose-500',
+                          sysStatus.schedule ? 'bg-foreground' : 'bg-muted-foreground/40',
                         )}
                       />
                       {t('dashboard.schedule')}:{' '}
@@ -425,7 +425,7 @@ export default function DashboardPage() {
                       <span
                         className={cn(
                           'h-1.5 w-1.5 rounded-full',
-                          sysStatus.horizon ? 'bg-emerald-500' : 'bg-rose-500',
+                          sysStatus.horizon ? 'bg-foreground' : 'bg-muted-foreground/40',
                         )}
                       />
                       Horizon: {sysStatus.horizon ? t('dashboard.running') : t('dashboard.stopped')}
@@ -872,9 +872,9 @@ export default function DashboardPage() {
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2">{q.length}</td>
-                        <td className="px-3 py-2">{q.wait}s</td>
-                        <td className="px-3 py-2">{q.processes}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{q.length}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{q.wait}s</td>
+                        <td className="whitespace-nowrap px-3 py-2">{q.processes}</td>
                       </tr>
                     );
                   })}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Download, RefreshCw, Search } from 'lucide-react';
+import { Download, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { fetchTrafficResetLogs } from '@/api/trafficReset';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { DatePicker } from '@/components/shared/DateTimePicker';
@@ -28,6 +28,7 @@ function formatResetTime(raw: string): string {
 
 export default function TrafficResetLogsPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [userEmail, setUserEmail] = useState(() => searchParams.get('user_email') || '');
@@ -213,6 +214,22 @@ export default function TrafficResetLogsPage() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
+        ) : logsQuery.isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-12 text-sm text-muted-foreground">
+            <span role="alert" className="text-destructive">
+              {logsQuery.error instanceof Error ? logsQuery.error.message : String(logsQuery.error)}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void logsQuery.refetch()}
+              disabled={logsQuery.isFetching}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${logsQuery.isFetching ? 'animate-spin' : ''}`} />
+              {t('userManage.trafficLogs.retry')}
+            </Button>
+          </div>
         ) : (
           <table className="w-full min-w-[780px] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
@@ -235,27 +252,41 @@ export default function TrafficResetLogsPage() {
               ) : (
                 logs.map((log) => (
                   <tr key={log.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">#{log.id}</td>
-                    <td className="px-3 py-3 text-xs">
-                      <span className="font-medium">{log.user_email}</span>
-                      <span className="ml-1.5 font-mono text-muted-foreground">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">#{log.id}</td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-[13px]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            log.user_email
+                              ? `/user/manage?email=${encodeURIComponent(log.user_email)}`
+                              : `/user/manage?user_id=${encodeURIComponent(String(log.user_id))}`,
+                          )
+                        }
+                        className="inline-flex items-center gap-1 font-medium text-primary hover:underline cursor-pointer"
+                        title={log.user_email || `#${log.user_id}`}
+                      >
+                        <span>{log.user_email || `#${log.user_id}`}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+                      </button>
+                      <span className="ml-1.5 font-mono text-xs text-muted-foreground">
                         #{log.user_id}
                       </span>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3.5">
                       <Badge variant="outline">
                         {log.trigger_source_name || log.trigger_source}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3.5">
                       <Badge variant="secondary">
                         {log.reset_type_name || log.reset_type}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3 font-mono text-xs">
+                    <td className="whitespace-nowrap px-3 py-3.5 font-mono text-xs">
                       {log.old_traffic?.formatted ?? '0 B'}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">
                       {formatResetTime(log.reset_time)}
                     </td>
                   </tr>

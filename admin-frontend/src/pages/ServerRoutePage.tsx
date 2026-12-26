@@ -34,11 +34,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 
 const ACTION_BADGE_MAP: Record<ServerRouteAction, string> = {
-  block: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
-  direct: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-  resolve: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
-  dns: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
-  proxy: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+  block: 'border-foreground/30 bg-foreground/10 text-foreground',
+  direct: 'border-border bg-secondary text-foreground',
+  resolve: 'border-border bg-background text-foreground',
+  dns: 'border-border bg-background text-foreground',
+  proxy: 'border-border bg-secondary text-secondary-foreground',
 };
 
 export default function ServerRoutePage() {
@@ -218,7 +218,7 @@ export default function ServerRoutePage() {
             ))}
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[780px] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">
@@ -254,16 +254,16 @@ export default function ServerRoutePage() {
                   const rest = rules.length - preview.length;
                   return (
                     <tr key={route.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
                         #{route.id}
                       </td>
-                      <td className="px-4 py-3 font-medium">{route.remarks}</td>
-                      <td className="px-4 py-3">
+                      <td className="max-w-[220px] truncate px-4 py-3 font-medium" title={route.remarks}>{route.remarks}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
                         <Badge variant="outline" className={ACTION_BADGE_MAP[route.action] ?? ''}>
                           {t(`serverRoute.actions.${route.action}`)}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="max-w-[200px] truncate px-4 py-3 font-mono text-xs text-muted-foreground" title={route.action_value || ''}>
                         {route.action_value || '—'}
                       </td>
                       <td className="px-4 py-3">
@@ -321,7 +321,7 @@ export default function ServerRoutePage() {
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {editing ? t('serverRoute.editTitle') : t('serverRoute.createTitle')}

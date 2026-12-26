@@ -142,6 +142,14 @@ class SingBox extends AbstractProtocol
                 && data_get($protocol_settings, 'network') === 'xhttp') {
                 continue;
             }
+            if (
+                $item['type'] === Server::TYPE_HYSTERIA
+                && (int) data_get($protocol_settings, 'version') === 2
+                && data_get($protocol_settings, 'obfs.open')
+                && strtolower(trim((string) data_get($protocol_settings, 'obfs.type'))) === 'gecko'
+            ) {
+                continue;
+            }
             if ($item['type'] === Server::TYPE_SHADOWSOCKS) {
                 $ssConfig = $this->buildShadowsocks($item['password'], $item);
                 $proxies[] = $ssConfig;

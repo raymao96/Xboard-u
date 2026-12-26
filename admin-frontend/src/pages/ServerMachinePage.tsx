@@ -327,7 +327,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.online')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.online}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-foreground">
             <CheckCircle2 className="h-4 w-4" />
           </span>
         </div>
@@ -337,7 +337,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.offline')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.offline}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-teal-500/30 bg-teal-500/10 text-teal-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground">
             <CircleOff className="h-4 w-4" />
           </span>
         </div>
@@ -347,7 +347,7 @@ export default function ServerMachinePage() {
             <p className="text-xs text-muted-foreground">{t('serverMachine.kpi.highLoad')}</p>
             <p className="mt-1 text-2xl font-bold">{stats.highLoad}</p>
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-foreground">
             <AlertTriangle className="h-4 w-4" />
           </span>
         </div>
@@ -451,7 +451,7 @@ export default function ServerMachinePage() {
             ))}
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[920px] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">
@@ -513,7 +513,7 @@ export default function ServerMachinePage() {
                   return (
                     <tr key={machine.id} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
                           <span className="font-mono text-xs text-muted-foreground">
                             #{machine.id}
                           </span>
@@ -525,20 +525,20 @@ export default function ServerMachinePage() {
                           )}
                         </div>
                         {machine.notes && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">{machine.notes}</p>
+                          <p className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground" title={machine.notes}>{machine.notes}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              online ? 'bg-emerald-500' : 'bg-muted-foreground/40'
+                              online ? 'bg-foreground' : 'bg-muted-foreground/40'
                             }`}
                           />
                           <span
                             className={
                               online
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-foreground'
                                 : 'text-muted-foreground'
                             }
                           >
@@ -551,10 +551,10 @@ export default function ServerMachinePage() {
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         {load ? (
                           <div className="space-y-1 text-xs">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 whitespace-nowrap">
                               <span>CPU {Number(load.cpu ?? 0).toFixed(1)}%</span>
                               <span>
                                 MEM {memPct}% ({formatBytes(load.mem?.used)})
@@ -585,7 +585,7 @@ export default function ServerMachinePage() {
                           {machine.servers_count}
                         </Button>
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                         {machine.last_seen_at
                           ? formatTimestamp(machine.last_seen_at)
                           : t('serverMachine.neverSeen')}
@@ -872,12 +872,12 @@ export default function ServerMachinePage() {
                 <tbody className="divide-y">
                   {(machineNodesQuery.data ?? []).map((n) => (
                     <tr key={n.id}>
-                      <td className="px-3 py-2 font-mono text-xs">#{n.id}</td>
-                      <td className="px-3 py-2 font-medium">{n.name}</td>
-                      <td className="px-3 py-2">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">#{n.id}</td>
+                      <td className="whitespace-nowrap px-3 py-2 font-medium">{n.name}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
                         <Badge variant="outline">{n.type}</Badge>
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                         {n.host}:{n.port}
                       </td>
                     </tr>

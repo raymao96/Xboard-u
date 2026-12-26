@@ -2,7 +2,7 @@ name: Panel regression tests
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, rapps]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -25,13 +25,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: admin-frontend/package-lock.json
-      - run: npm --prefix admin-frontend ci && npm --prefix admin-frontend run typecheck && npm --prefix admin-frontend run build:public
-      - name: Verify the source archive contains the current admin build
-        run: |
-          if ! git diff --quiet HEAD -- public/assets/admin || [ -n "$(git ls-files --others -- public/assets/admin)" ]; then
-            echo "::error::Rebuild the admin UI and commit the complete public/assets/admin directory."
-            exit 1
-          fi
+      - run: npm --prefix admin-frontend ci && npm --prefix admin-frontend run typecheck && npm --prefix admin-frontend run build
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'

@@ -13,7 +13,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'vless',
     label: 'VLESS',
-    badgeClass: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
@@ -21,7 +21,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'vmess',
     label: 'VMess',
-    badgeClass: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
@@ -29,7 +29,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'trojan',
     label: 'Trojan',
-    badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
@@ -37,7 +37,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'shadowsocks',
     label: 'Shadowsocks',
-    badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -45,7 +45,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'hysteria',
     label: 'Hysteria',
-    badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -53,7 +53,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'tuic',
     label: 'TUIC',
-    badgeClass: 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -61,7 +61,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'anytls',
     label: 'AnyTLS',
-    badgeClass: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -69,7 +69,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'mieru',
     label: 'Mieru',
-    badgeClass: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: true,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -77,7 +77,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'naive',
     label: 'Naive',
-    badgeClass: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -85,7 +85,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'socks',
     label: 'SOCKS',
-    badgeClass: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
@@ -93,7 +93,7 @@ export const PROTOCOL_LIST: ProtocolMeta[] = [
   {
     type: 'http',
     label: 'HTTP',
-    badgeClass: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300 border-zinc-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,

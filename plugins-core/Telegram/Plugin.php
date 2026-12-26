@@ -4,6 +4,7 @@ namespace Plugin\Telegram;
 
 use App\Models\Order;
 use App\Models\Ticket;
+use App\Models\TicketHiddenUser;
 use App\Models\User;
 use App\Services\Plugin\AbstractPlugin;
 use App\Services\Plugin\HookManager;
@@ -71,6 +72,10 @@ class Plugin extends AbstractPlugin
       return;
     }
 
+    if (TicketHiddenUser::where('user_id', $ticket->user_id)->exists()) {
+      return;
+    }
+
     $message = $ticket->messages()->latest()->first();
     $user = User::find($ticket->user_id);
     if (!$user)
@@ -84,28 +89,43 @@ class Plugin extends AbstractPlugin
     $money = $user->balance / 100;
     $affmoney = $user->commission_balance / 100;
     $plan = $user->plan;
-    $ip = request()?->ip() ?? '';
-    $region = $ip ? (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? (new \Ip2Region())->simple($ip) : 'NULL') : '';
-    $TGmessage = "📮 *工单提醒* #{$ticket->id}\n";
-    $TGmessage .= "━━━━━━━━━━━━━━━━━━━━\n";
-    $TGmessage .= "📧 邮箱: `{$user->email}`\n";
-    $TGmessage .= "📍 位置: `{$region}`\n";
 
-    if ($plan) {
-      $TGmessage .= "📦 套餐: `" . Helper::escapeMarkdown($plan->name) . "`\n";
-      $TGmessage .= "📊 流量: `{$remaining_traffic}G / {$transfer_enable}G` (剩余/总计)\n";
-      $TGmessage .= "⬆️⬇️ 已用: `{$u}G / {$d}G`\n";
-      $TGmessage .= "⏰ 到期: `{$expired_at}`\n";
-    } else {
-      $TGmessage .= "📦 套餐: `未订购任何套餐`\n";
+    // 取得發工單用戶真實所在位置 IP（相容 Caddy X-Real-IP / X-Forwarded-For）
+    $ip = '';
+    if (request()) {
+      $forwardedFor = request()->header('X-Forwarded-For');
+      if ($forwardedFor) {
+        $ips = explode(',', $forwardedFor);
+        $ip = trim($ips[0]);
+      }
+      if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
+        $ip = request()->header('X-Real-IP') ?? request()->ip() ?? '';
+      }
+      $ip = trim($ip);
     }
 
-    $TGmessage .= "💰 余额: `{$money}元`\n";
-    $TGmessage .= "💸 佣金: `{$affmoney}元`\n";
+    $region = $ip ? (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? (new \Ip2Region())->simple($ip) : 'NULL') : '';
+    $escape = static fn($text) => htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $TGmessage = "📮 <b>工单提醒</b> #" . $escape($ticket->id) . "\n";
     $TGmessage .= "━━━━━━━━━━━━━━━━━━━━\n";
-    $TGmessage .= "📝 *主题*: `" . Helper::escapeMarkdown($ticket->subject) . "`\n";
-    $TGmessage .= "💬 *内容*: `" . Helper::escapeMarkdown($message->message) . "`";
-    $this->telegramService->sendMessageWithAdmin($TGmessage, true);
+    $TGmessage .= "📧 邮箱: <code>" . $escape($user->email) . "</code>\n";
+    $TGmessage .= "📍 位置: <code>" . $escape($region) . "</code>\n";
+
+    if ($plan) {
+      $TGmessage .= "📦 套餐: <code>" . $escape($plan->name) . "</code>\n";
+      $TGmessage .= "📊 流量: <code>{$remaining_traffic}G / {$transfer_enable}G</code> (剩余/总计)\n";
+      $TGmessage .= "⬆️⬇️ 已用: <code>{$u}G / {$d}G</code>\n";
+      $TGmessage .= "⏰ 到期: <code>" . $escape($expired_at) . "</code>\n";
+    } else {
+      $TGmessage .= "📦 套餐: <code>未订购任何套餐</code>\n";
+    }
+
+    $TGmessage .= "💰 余额: <code>{$money}元</code>\n";
+    $TGmessage .= "💸 佣金: <code>{$affmoney}元</code>\n";
+    $TGmessage .= "━━━━━━━━━━━━━━━━━━━━\n";
+    $TGmessage .= "📝 <b>主题</b>: " . $escape($ticket->subject) . "\n";
+    $TGmessage .= "💬 <b>内容</b>: " . $escape($message->message);
+    $this->telegramService->sendMessageWithAdmin($TGmessage, true, $ticket->user_id, 'HTML');
   }
 
   protected function registerDefaultCommands(): void
@@ -407,6 +427,11 @@ class Plugin extends AbstractPlugin
     $ticket = Ticket::where('id', $ticketId)->first();
     if (!$ticket) {
       $this->sendMessage($msg, '工单不存在');
+      return;
+    }
+
+    if ((int) $ticket->status === Ticket::STATUS_CLOSED) {
+      $this->sendMessage($msg, "工单 #{$ticketId} 已关闭，无法通过 Telegram 回复");
       return;
     }
 

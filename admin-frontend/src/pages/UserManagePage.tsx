@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Activity,
   ArrowUpDown,
   Ban,
+  CheckCircle2,
   ChevronDown,
   Copy,
   Download,
@@ -14,6 +15,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  MessageSquare,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -23,6 +25,7 @@ import {
   ShoppingCart,
   Trash2,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyText } from '@/lib/clipboard';
@@ -75,9 +78,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { UserEditDrawer } from '@/components/user/UserEditDrawer';
+import { UserTicketsDialog } from '@/components/ticket/UserTicketsDialog';
 import { UserTrafficLogsDialog } from '@/components/user/UserTrafficLogsDialog';
 import { getPanelSettings } from '@/lib/settings';
-import { formatBytes, formatTimestamp, getExpiryTextClass, getTrafficUsageTone, parseCents } from '@/lib/format';
+import { formatBytes, formatDateYmd, formatTimestamp, getExpiryBadgeClass, getTrafficUsageTone, parseCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 interface AdvancedFilterRow {
@@ -94,16 +98,18 @@ type BulkTarget =
 export default function UserManagePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('email') || '');
+  const [userIdFilter, setUserIdFilter] = useState<string>(() => searchParams.get('user_id') || '');
   const [inviteUserFilter, setInviteUserFilter] = useState<string>('');
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilterRow[]>([]);
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<AdvancedFilterRow[]>([]);
 
   const [sortField, setSortField] = useState('id');
-  const [sortDesc, setSortDesc] = useState(true);
+  const [sortDesc, setSortDesc] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -130,11 +136,30 @@ export default function UserManagePage() {
   const [resetTrafficTarget, setResetTrafficTarget] = useState<UserRecord | null>(null);
   const [deletingTarget, setDeletingTarget] = useState<UserRecord | null>(null);
   const [trafficLogsUser, setTrafficLogsUser] = useState<UserRecord | null>(null);
+  const [userTicketsTarget, setUserTicketsTarget] = useState<UserRecord | null>(null);
+
+  const paramEmail = searchParams.get('email');
+  const paramUserId = searchParams.get('user_id');
+
+  useEffect(() => {
+    if (paramEmail !== null) {
+      setSearch(paramEmail);
+      setPage(1);
+    }
+    if (paramUserId !== null) {
+      setUserIdFilter(paramUserId);
+      setPage(1);
+    }
+  }, [paramEmail, paramUserId]);
 
   const activeFilters = useMemo<UserFilterItem[]>(() => {
     const arr: UserFilterItem[] = [];
     if (search.trim()) {
       arr.push({ id: 'email', value: search.trim() });
+    }
+    if (userIdFilter.trim()) {
+      const val = userIdFilter.startsWith('eq:') ? userIdFilter : `eq:${userIdFilter.trim()}`;
+      arr.push({ id: 'id', value: val });
     }
     if (inviteUserFilter.trim()) {
       arr.push({ id: 'invite_user_id', value: `eq:${inviteUserFilter.trim()}` });
@@ -149,7 +174,7 @@ export default function UserManagePage() {
       });
     }
     return arr;
-  }, [search, inviteUserFilter, advancedFilters]);
+  }, [search, userIdFilter, inviteUserFilter, advancedFilters]);
 
   const usersQuery = useQuery({
     queryKey: ['admin-users', page, pageSize, activeFilters, sortField, sortDesc],
@@ -358,13 +383,41 @@ export default function UserManagePage() {
           <Input
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value);
+              const nextVal = e.target.value;
+              setSearch(nextVal);
               setPage(1);
+              if (searchParams.has('email')) {
+                const nextParams = new URLSearchParams(searchParams);
+                if (nextVal.trim()) nextParams.set('email', nextVal);
+                else nextParams.delete('email');
+                setSearchParams(nextParams, { replace: true });
+              }
             }}
             placeholder={t('userManage.searchPlaceholder')}
-            className="h-8 pl-9 text-xs"
+            className="h-8 pl-9 text-sm"
           />
         </div>
+
+        {userIdFilter && (
+          <Badge variant="secondary" className="gap-1 text-xs">
+            User #{userIdFilter.replace(/^eq:/, '')}
+            <button
+              type="button"
+              className="ml-1 cursor-pointer hover:text-foreground"
+              onClick={() => {
+                setUserIdFilter('');
+                setPage(1);
+                if (searchParams.has('user_id')) {
+                  const nextParams = new URLSearchParams(searchParams);
+                  nextParams.delete('user_id');
+                  setSearchParams(nextParams, { replace: true });
+                }
+              }}
+            >
+              ×
+            </button>
+          </Badge>
+        )}
 
         {inviteUserFilter && (
           <Badge variant="secondary" className="gap-1 text-xs">
@@ -464,8 +517,24 @@ export default function UserManagePage() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
+        ) : usersQuery.isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-12 text-sm text-muted-foreground">
+            <span role="alert" className="text-destructive">
+              {usersQuery.error instanceof Error ? usersQuery.error.message : String(usersQuery.error)}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void usersQuery.refetch()}
+              disabled={usersQuery.isFetching}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${usersQuery.isFetching ? 'animate-spin' : ''}`} />
+              {t('userManage.trafficLogs.retry')}
+            </Button>
+          </div>
         ) : (
-          <table className="w-full min-w-[1220px] text-sm">
+          <table className="w-max min-w-full text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="w-10 px-3 py-3">
@@ -557,7 +626,7 @@ export default function UserManagePage() {
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-3 py-3 font-medium">
+                <th className="px-3 py-3 pr-4 font-medium">
                   <button
                     type="button"
                     className="inline-flex items-center gap-1 hover:text-foreground cursor-pointer"
@@ -567,7 +636,7 @@ export default function UserManagePage() {
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="sticky right-0 w-20 border-l bg-card/95 px-3 py-3 text-right font-medium backdrop-blur-sm">
+                <th className="sticky right-0 w-20 border-l bg-card px-3 py-3 text-right font-medium shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                   {t('common.actions')}
                 </th>
               </tr>
@@ -595,10 +664,10 @@ export default function UserManagePage() {
                           onCheckedChange={(c) => toggleOne(u.id, Boolean(c))}
                         />
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs text-muted-foreground">{u.id}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground">{u.id}</td>
                       <td className="px-3 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium">{u.email}</span>
+                        <div className="flex max-w-[260px] items-center gap-1.5">
+                          <span className="truncate font-medium" title={u.email}>{u.email}</span>
                           {Boolean(u.is_admin) && (
                             <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
                               Admin
@@ -606,33 +675,34 @@ export default function UserManagePage() {
                           )}
                           <button
                             type="button"
-                            className="text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                             onClick={() => void copyText(u.email)}
                           >
                             <Copy className="h-3 w-3" />
                           </button>
                         </div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="whitespace-nowrap px-3 py-3">
                         <Badge variant="outline" className="font-mono text-xs">
                           {u.online_count ?? 0} / {Number(u.device_limit) > 0 ? u.device_limit : '∞'}
                         </Badge>
                       </td>
-                      <td className="px-3 py-3">
-                        <Badge
-                          variant="outline"
-                          className={
-                            u.banned
-                              ? 'border-rose-500/30 bg-rose-500/15 text-rose-500'
-                              : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-500'
-                          }
-                        >
-                          {u.banned ? t('userManage.statusBanned') : t('userManage.statusNormal')}
-                        </Badge>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {u.banned ? (
+                          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
+                            <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+                            <span>{t('userManage.statusBanned')}</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                            <span>{t('userManage.statusNormal')}</span>
+                          </span>
+                        )}
                       </td>
-                      <td className="px-3 py-3 text-xs">{u.plan?.name || '—'}</td>
-                      <td className="px-3 py-3 text-xs">{u.group?.name || '—'}</td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">{u.plan?.name || '—'}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">{u.group?.name || '—'}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         <div className={cn('font-mono', trafficTone.textClass)}>
                           {formatBytes(usedBytes)}
                         </div>
@@ -645,25 +715,29 @@ export default function UserManagePage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs">{formatBytes(totalBytes)}</td>
-                      <td className={cn('whitespace-nowrap px-3 py-3 text-xs', getExpiryTextClass(u.expired_at, now))}>
-                        {expiry ? (
-                          <>
-                            <span className="block">{expiry.toLocaleDateString()}</span>
-                            <span className="block">{expiry.toLocaleTimeString()}</span>
-                          </>
-                        ) : t('giftCard.permanent')}
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">{formatBytes(totalBytes)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
+                        <Badge
+                          variant="outline"
+                          title={expiry ? formatTimestamp(u.expired_at) : undefined}
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 font-mono text-xs font-medium',
+                            getExpiryBadgeClass(u.expired_at, now),
+                          )}
+                        >
+                          {expiry ? formatDateYmd(u.expired_at) : t('giftCard.permanent')}
+                        </Badge>
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                         {getPanelSettings().currency_symbol}{Number(u.balance ?? 0).toFixed(2)}
                       </td>
-                      <td className="px-3 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs">
                         {getPanelSettings().currency_symbol}{Number(u.commission_balance ?? 0).toFixed(2)}
                       </td>
-                      <td className="px-3 py-3 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-3 py-3 pr-4 text-xs text-muted-foreground">
                         {formatTimestamp(u.created_at)}
                       </td>
-                      <td className="sticky right-0 border-l bg-card/95 px-3 py-3 text-right backdrop-blur-sm">
+                      <td className="sticky right-0 border-l bg-card px-3 py-3 text-right shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.35)]">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm">
@@ -708,6 +782,10 @@ export default function UserManagePage() {
                             <DropdownMenuItem onClick={() => setTrafficLogsUser(u)}>
                               <Activity className="mr-2 h-4 w-4" />
                               {t('userManage.userTrafficLogs')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setUserTicketsTarget(u)}>
+                              <MessageSquare className="mr-2 h-4 w-4" />
+                              {t('userManage.userTickets')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
                               setResetOperationId(globalThis.crypto?.randomUUID?.());
@@ -760,9 +838,19 @@ export default function UserManagePage() {
         user={trafficLogsUser}
       />
 
+      <UserTicketsDialog
+        open={Boolean(userTicketsTarget)}
+        onOpenChange={(o) => !o && setUserTicketsTarget(null)}
+        user={
+          userTicketsTarget
+            ? { id: userTicketsTarget.id, email: userTicketsTarget.email }
+            : null
+        }
+      />
+
       {/* Create / Generate User Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{t('userManage.createTitle')}</DialogTitle>
             <DialogDescription>{t('userManage.createDesc')}</DialogDescription>
@@ -779,7 +867,7 @@ export default function UserManagePage() {
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.email')} *</Label>
+              <Label className="text-sm">{t('userManage.email')} *</Label>
               <div className="flex items-center gap-2">
                 <Input
                   value={emailPrefix}
@@ -796,7 +884,7 @@ export default function UserManagePage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.password')}</Label>
+              <Label className="text-sm">{t('userManage.password')}</Label>
               <Input
                 type="password"
                 value={createPassword}
@@ -807,7 +895,7 @@ export default function UserManagePage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('userManage.expiredAt')}</Label>
+                <Label className="text-sm">{t('userManage.expiredAt')}</Label>
                 <DateTimePicker
                   value={createExpiredAt}
                   onChange={setCreateExpiredAt}
@@ -848,7 +936,7 @@ export default function UserManagePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">{t('order.plan')}</Label>
+                <Label className="text-sm">{t('order.plan')}</Label>
                 <Select value={createPlanId} onValueChange={setCreatePlanId}>
                   <SelectTrigger>
                     <SelectValue />
@@ -866,7 +954,7 @@ export default function UserManagePage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.generateCount')}</Label>
+              <Label className="text-sm">{t('userManage.generateCount')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -879,7 +967,7 @@ export default function UserManagePage() {
 
             {Number(createCount) > 0 && (
               <div className="flex items-center justify-between rounded-lg border bg-[var(--xb-panel)] px-3.5 py-2.5">
-                <Label className="text-xs">{t('giftCard.downloadCsv')}</Label>
+                <Label className="text-sm">{t('giftCard.downloadCsv')}</Label>
                 <Switch checked={createCsv} onCheckedChange={setCreateCsv} />
               </div>
             )}
@@ -956,8 +1044,13 @@ export default function UserManagePage() {
                   </SelectContent>
                 </Select>
                 <Input
-                  className="h-9 text-xs"
+                  className="h-9 text-sm"
                   value={row.value}
+                  placeholder={
+                    row.field === 'balance'
+                      ? `${t('userManage.balance')} (${getPanelSettings().currency_symbol})`
+                      : undefined
+                  }
                   onChange={(e) => {
                     const next = [...draftFilters];
                     next[idx] = { ...row, value: e.target.value };
@@ -1021,7 +1114,7 @@ export default function UserManagePage() {
 
       {/* Send Mail Dialog */}
       <Dialog open={bulk?.action === 'mail'} onOpenChange={(open) => !open && setBulk(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{t('userManage.sendMailTitle')}</DialogTitle>
             <DialogDescription>
@@ -1045,11 +1138,11 @@ export default function UserManagePage() {
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.mailSubject')}</Label>
+              <Label className="text-sm">{t('userManage.mailSubject')}</Label>
               <Input value={mailSubject} onChange={(e) => setMailSubject(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('userManage.mailContent')}</Label>
+              <Label className="text-sm">{t('userManage.mailContent')}</Label>
               <Textarea
                 rows={5}
                 value={mailContent}
@@ -1071,7 +1164,7 @@ export default function UserManagePage() {
 
       {/* Assign Order Dialog */}
       <Dialog open={Boolean(assignUser)} onOpenChange={(o) => !o && setAssignUser(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{t('order.assignTitle')}</DialogTitle>
             <DialogDescription>{assignUser?.email}</DialogDescription>

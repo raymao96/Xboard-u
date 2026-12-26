@@ -136,6 +136,8 @@ class ConfigController extends Controller
                 'app_name' => admin_setting('app_name', 'XBoard'),
                 'app_description' => admin_setting('app_description', 'XBoard is best!'),
                 'app_url' => admin_setting('app_url'),
+                'frontend_url_cn' => admin_setting('frontend_url_cn'),
+                'frontend_url_tw' => admin_setting('frontend_url_tw'),
                 'subscribe_url' => admin_setting('subscribe_url'),
                 'try_out_plan_id' => (int) admin_setting('try_out_plan_id', 0),
                 'try_out_hour' => (int) admin_setting('try_out_hour', 1),

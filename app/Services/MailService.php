@@ -6,11 +6,11 @@ use App\Jobs\SendEmailJob;
 use App\Models\MailLog;
 use App\Models\MailTemplate;
 use App\Models\User;
-use App\Utils\CacheKey;
 use Illuminate\Support\Facades\Cache;
-
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class MailService
 {
@@ -68,7 +68,7 @@ class MailService
             'skipped' => 0,
         ];
 
-        User::select('id', 'email', 'expired_at', 'transfer_enable', 'u', 'd', 'remind_expire', 'remind_traffic')
+        User::select('id', 'email', 'expired_at', 'transfer_enable', 'u', 'd', 'remind_expire', 'remind_traffic', 'reset_count', 'traffic_remind_80_reset_count', 'traffic_remind_100_reset_count')
             ->where(function ($query) {
                 $query->where('remind_expire', true)
                     ->orWhere('remind_traffic', true);
@@ -109,8 +109,7 @@ class MailService
                 }
 
                 // 检查并发送流量提醒
-                if ($user->remind_traffic && $this->shouldSendTrafficRemind($user)) {
-                    $this->remindTraffic($user);
+                if ($user->remind_traffic && $this->shouldSendTrafficRemind($user) && $this->remindTraffic($user)) {
                     $statistics['traffic_emails']++;
                     $emailsSent++;
                 }
@@ -124,8 +123,7 @@ class MailService
 
                 Log::error('发送提醒邮件失败', [
                     'user_id' => $user->id,
-                    'email' => $user->email,
-                    'error' => $e->getMessage()
+                    'exception' => $e::class,
                 ]);
             }
         }
@@ -152,7 +150,7 @@ class MailService
      */
     private function shouldSendTrafficRemind(User $user): bool
     {
-        if ($user->transfer_enable <= 0) {
+        if (($user->expired_at !== null && $user->expired_at <= time()) || $user->transfer_enable <= 0) {
             return false;
         }
 
@@ -163,29 +161,36 @@ class MailService
         return $usageRatio >= 0.8;
     }
 
-    public function remindTraffic(User $user)
+    public function remindTraffic(User $user): bool
     {
-        if (!$user->remind_traffic)
-            return;
-        if (!$this->remindTrafficIsWarnValue($user->u, $user->d, $user->transfer_enable))
-            return;
-        $flag = CacheKey::get('LAST_SEND_EMAIL_REMIND_TRAFFIC', $user->id);
-        if (Cache::get($flag))
-            return;
-        if (!Cache::put($flag, 1, 24 * 3600))
-            return;
+        return DB::transaction(function () use ($user) {
+            $current = User::whereKey($user->id)->lockForUpdate()->first();
+            if (!$current || !$current->remind_traffic || $current->banned || !$current->email || !$this->shouldSendTrafficRemind($current)) {
+                return false;
+            }
 
-        SendEmailJob::dispatch([
-            'email' => $user->email,
-            'subject' => __('The traffic usage in :app_name has reached 80%', [
-                'app_name' => admin_setting('app_name', 'XBoard')
-            ]),
-            'template_name' => 'remindTraffic',
-            'template_value' => [
-                'name' => admin_setting('app_name', 'XBoard'),
-                'url' => admin_setting('app_url')
-            ]
-        ]);
+            $exhausted = $current->u + $current->d >= $current->transfer_enable;
+            $column = $exhausted ? 'traffic_remind_100_reset_count' : 'traffic_remind_80_reset_count';
+            $resetCount = (int) $current->reset_count;
+            if ($current->$column !== null && (int) $current->$column === $resetCount) {
+                return false;
+            }
+
+            DB::table('v2_user')->where('id', $current->id)->update([$column => $resetCount]);
+            SendEmailJob::dispatch([
+                'email' => $current->email,
+                'subject' => $exhausted ? __('Traffic allowance exhausted') : __('The traffic usage in :app_name has reached 80%', [
+                    'app_name' => admin_setting('app_name', 'XBoard')
+                ]),
+                'template_name' => $exhausted ? 'remindTrafficExhausted' : 'remindTraffic',
+                'template_value' => [
+                    'name' => admin_setting('app_name', 'XBoard'),
+                    'url' => admin_setting('app_url')
+                ]
+            ]);
+
+            return true;
+        });
     }
 
     public function remindExpire(User $user)
@@ -207,102 +212,121 @@ class MailService
         ]);
     }
 
-    private function remindTrafficIsWarnValue($u, $d, $transfer_enable)
-    {
-        $ud = $u + $d;
-        if (!$ud)
-            return false;
-        if (!$transfer_enable)
-            return false;
-        $percentage = ($ud / $transfer_enable) * 100;
-        if ($percentage < 80)
-            return false;
-        if ($percentage >= 100)
-            return false;
-        return true;
-    }
-
     /**
      * 发送邮件
      *
      * @param array $params 包含邮件参数的数组，必须包含以下字段：
      *   - email: 收件人邮箱地址
      *   - subject: 邮件主题
-     *   - template_name: 邮件模板名称，例如 "welcome" 或 "password_reset"
-     *   - template_value: 邮件模板变量，一个关联数组，包含模板中需要替换的变量和对应的值
-     * @return array 包含邮件发送结果的数组，包含以下字段：
-     *   - email: 收件人邮箱地址
-     *   - subject: 邮件主题
      *   - template_name: 邮件模板名称
-     *   - error: 如果邮件发送失败，包含错误信息；否则为 null
-     * @throws \InvalidArgumentException 如果 $params 参数缺少必要的字段，抛出此异常
+     *   - template_value: 邮件模板变量
+     * @return array 包含邮件发送结果的数组
      */
     public static function sendEmail(array $params)
     {
         $email = $params['email'];
-        $subject = $params['subject'];
+        $callerSubject = isset($params['subject']) ? trim((string) $params['subject']) : '';
         $templateName = $params['template_name'];
+        $templateValue = isset($params['template_value']) && is_array($params['template_value'])
+            ? $params['template_value']
+            : [];
 
-        $templateValue = $params['template_value'] ?? [];
-        $vars = is_array($templateValue) ? ($templateValue['vars'] ?? []) : [];
-        $contentMode = is_array($templateValue) ? ($templateValue['content_mode'] ?? null) : null;
+        $vars = is_array($templateValue['vars'] ?? null) ? $templateValue['vars'] : [];
+        $contentMode = $templateValue['content_mode'] ?? null;
 
-        if (is_array($vars) && !empty($vars)) {
-            $subject = self::renderPlaceholders((string) $subject, $vars);
+        if (!empty($vars)) {
+            $callerSubject = self::renderPlaceholders($callerSubject, $vars);
 
-            if (is_array($templateValue) && isset($templateValue['content']) && is_string($templateValue['content'])) {
+            if (isset($templateValue['content']) && is_string($templateValue['content'])) {
                 $templateValue['content'] = self::renderPlaceholders($templateValue['content'], $vars);
             }
         }
 
-        if ($contentMode === 'text' && is_array($templateValue) && isset($templateValue['content']) && is_string($templateValue['content'])) {
+        if ($contentMode === 'text' && isset($templateValue['content']) && is_string($templateValue['content'])) {
             $templateValue['content'] = e($templateValue['content']);
         }
 
-        $params['template_value'] = $templateValue;
+        // 1. 判定模板套組 (force_theme 優先，否則依站點與用戶語系分流)
+        if (!empty($params['force_theme']) && MailTemplate::isValidTheme($params['force_theme'])) {
+            $theme = $params['force_theme'];
+        } else {
+            $isTraditional = !empty($params['from_tw_site']);
+            if (!$isTraditional) {
+                $user = User::byEmail((string) $email)->first();
+                $isTraditional = PlanService::isTWUser($user);
+            }
+            $theme = $isTraditional ? 'default_tw' : MailTemplate::DEFAULT_THEME;
+        }
 
-        // Check for DB template override (cached to avoid per-email queries in bulk sends).
-        // Cache 'none' sentinel for templates that don't exist in DB.
-        $cacheKey = "mail_template:{$templateName}";
+        $frontendUrl = PlanService::getFrontendUrl($theme === 'default_tw');
+        $defaultAppUrl = rtrim(trim((string) admin_setting('app_url', '')), '/');
+        $currentUrl = isset($templateValue['url']) ? trim((string) $templateValue['url']) : '';
+        if ($frontendUrl !== '' && ($currentUrl === '' || ($defaultAppUrl !== '' && rtrim($currentUrl, '/') === $defaultAppUrl))) {
+            $templateValue['url'] = $frontendUrl;
+        }
+
+        // 2. 查詢 DB 覆寫模板 (帶快取，查無紀錄快取 'none' 避免重複查庫)
+        $cacheKey = MailTemplate::cacheKey($templateName, $theme);
         $cached = Cache::get($cacheKey);
         if ($cached === null) {
-            $dbTemplate = MailTemplate::where('name', $templateName)->first();
+            $dbTemplate = MailTemplate::where('name', $templateName)
+                ->where('theme', $theme)
+                ->first();
             Cache::put($cacheKey, $dbTemplate ?: 'none', 3600);
         } else {
             $dbTemplate = ($cached === 'none') ? null : $cached;
         }
 
+        // 3. 決定最終主旨 (Subject)
+        $subjectVars = self::buildSubjectVars($templateValue);
+        $useTemplateSubject = !empty($params['use_template_subject']);
+        $subject = self::resolveSubject(
+            $templateName,
+            $theme,
+            $dbTemplate,
+            $callerSubject,
+            $subjectVars,
+            $useTemplateSubject
+        );
+
+        // 4. 執行發信 (優先 DB 覆寫，否則退回源碼 Blade 模板)
+        $error = null;
+        $loggedTemplate = $dbTemplate
+            ? "db:{$theme}:{$templateName}"
+            : "mail.{$theme}.{$templateName}";
+
+        $inlineImages = isset($params['inline_images']) && is_array($params['inline_images'])
+            ? $params['inline_images']
+            : [];
+
         try {
             $mailer = self::deliveryMailer();
             if ($dbTemplate) {
                 $renderVars = self::buildSafeVars($templateValue);
-                $renderedSubject = self::renderPlaceholders($dbTemplate->subject, $renderVars);
                 $renderedContent = self::renderPlaceholders($dbTemplate->content, $renderVars);
-                $subject = $renderedSubject ?: $subject;
-
-                $mailer->html($renderedContent, function ($message) use ($email, $subject) {
+                $mailer->html($renderedContent, function ($message) use ($email, $subject, $inlineImages) {
                     $message->to($email)->subject($subject);
+                    self::attachInlineImages($message, $inlineImages);
                 });
-                $params['template_name'] = 'db:' . $templateName;
             } else {
-                $params['template_name'] = 'mail.default.' . $templateName;
                 $mailer->send(
-                    $params['template_name'],
-                    $params['template_value'],
-                    function ($message) use ($email, $subject) {
+                    $loggedTemplate,
+                    $templateValue,
+                    function ($message) use ($email, $subject, $inlineImages) {
                         $message->to($email)->subject($subject);
+                        self::attachInlineImages($message, $inlineImages);
                     }
                 );
             }
-            $error = null;
         } catch (\Exception $e) {
             Log::error('Mail delivery failed', ['exception' => $e::class]);
             $error = 'Mail delivery failed';
         }
+
         $log = [
-            'email' => $params['email'],
-            'subject' => $params['subject'],
-            'template_name' => $params['template_name'],
+            'email' => $email,
+            'subject' => $subject,
+            'template_name' => $loggedTemplate,
             'error' => $error,
         ];
         try {
@@ -334,6 +358,59 @@ class MailService
     }
 
     /**
+     * Build unescaped scalar vars for plain-text email subject rendering.
+     */
+    private static function buildSubjectVars(array $templateValue): array
+    {
+        $vars = [
+            'name' => (string) admin_setting('app_name', 'XBoard'),
+        ];
+
+        foreach ($templateValue as $key => $value) {
+            if (is_scalar($value)) {
+                $vars[$key] = (string) $value;
+            }
+        }
+
+        return $vars;
+    }
+
+    /**
+     * Resolve final email subject for DB override / default theme / dynamic notify callers.
+     */
+    private static function resolveSubject(
+        string $templateName,
+        string $theme,
+        ?MailTemplate $dbTemplate,
+        string $callerSubject,
+        array $subjectVars,
+        bool $useTemplateSubject
+    ): string {
+        $dbSubject = ($dbTemplate && trim((string) $dbTemplate->subject) !== '')
+            ? (string) $dbTemplate->subject
+            : null;
+
+        if ($templateName === 'notify') {
+            if (!$useTemplateSubject && $callerSubject !== '') {
+                return $callerSubject;
+            }
+            $rawSubject = $dbSubject ?? MailTemplate::getDefaultSubject($templateName, $theme);
+            return self::renderPlaceholders($rawSubject, $subjectVars);
+        }
+
+        if (MailTemplate::getMeta($templateName) !== null) {
+            $rawSubject = $dbSubject ?? MailTemplate::getDefaultSubject($templateName, $theme);
+            return self::renderPlaceholders($rawSubject, $subjectVars);
+        }
+
+        if ($dbSubject !== null) {
+            return self::renderPlaceholders($dbSubject, $subjectVars);
+        }
+
+        return $callerSubject;
+    }
+
+    /**
      * Build HTML-escaped vars for DB template rendering.
      */
     private static function buildSafeVars(array $templateValue): array
@@ -345,13 +422,56 @@ class MailService
             }
         }
         // 'content' may be pre-escaped text or admin-authored HTML.
-        // For text mode, apply nl2br so line breaks survive in DB templates
-        // (Blade templates handle this with {!! nl2br($content) !!}).
+        // Apply nl2br unless content_mode is explicitly 'html' so line breaks
+        // match Blade templates ({!! nl2br($content) !!}).
         if (isset($templateValue['content'])) {
             $content = (string) $templateValue['content'];
             $contentMode = $templateValue['content_mode'] ?? null;
-            $safe['content'] = ($contentMode === 'text') ? nl2br($content) : $content;
+            $safe['content'] = ($contentMode === 'html') ? $content : nl2br($content);
         }
         return $safe;
+    }
+
+    /**
+     * Embed inline MIME images (cid:) from local storage so email clients render
+     * images directly without exposing any backend or proxy domain URL.
+     */
+    private static function attachInlineImages($message, array $inlineImages): void
+    {
+        if (empty($inlineImages)) {
+            return;
+        }
+
+        $symfonyMessage = $message->getSymfonyMessage();
+        foreach ($inlineImages as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $diskName = (string) ($item['disk'] ?? TicketAttachmentService::DISK);
+            $path = (string) ($item['path'] ?? '');
+            $cid = (string) ($item['cid'] ?? '');
+            $mimeType = (string) ($item['mime_type'] ?? '');
+
+            if (
+                $path === ''
+                || $cid === ''
+                || !str_starts_with($path, TicketAttachmentService::STORAGE_PREFIX . '/')
+                || str_contains($path, '..')
+            ) {
+                continue;
+            }
+
+            $disk = Storage::disk($diskName);
+            if (!$disk->exists($path)) {
+                continue;
+            }
+
+            $fullPath = $disk->path($path);
+            if (!is_file($fullPath)) {
+                continue;
+            }
+
+            $symfonyMessage->embedFromPath($fullPath, $cid, $mimeType !== '' ? $mimeType : null);
+        }
     }
 }

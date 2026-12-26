@@ -22,7 +22,10 @@ class PlanController extends Controller
         $user = User::find($request->user()->id);
         if ($request->input('id')) {
             $plan = Plan::where('id', $request->input('id'))->first();
-            $prices = $plan ? $this->planService->purchasePricesForUser($plan, $user) : null;
+            if (!$plan || !PlanService::isPlanRegionAllowed($plan, $user)) {
+                return $this->fail([400, __('Subscription plan does not exist')]);
+            }
+            $prices = $this->planService->purchasePricesForUser($plan, $user);
             if ($prices === null) {
                 return $this->fail([400, __('Subscription plan does not exist')]);
             }
@@ -30,7 +33,12 @@ class PlanController extends Controller
             return $this->success(PlanResource::make($plan));
         }
 
-        $plans = $this->planService->getAvailablePlans();
+        $isTW = PlanService::isTWUser($user);
+        $plans = $this->planService->getAvailablePlans()
+            ->filter(function ($plan) use ($isTW) {
+                return (int) $plan->tw === ($isTW ? 1 : 0);
+            })
+            ->values();
         return $this->success(PlanResource::collection($plans));
     }
 }

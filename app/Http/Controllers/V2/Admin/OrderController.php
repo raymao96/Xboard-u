@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderAssign;
 use App\Http\Requests\Admin\OrderUpdate;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\OrderService;
@@ -23,7 +24,7 @@ class OrderController extends Controller
 
     public function detail(Request $request)
     {
-        $order = Order::with(['user', 'plan', 'commission_log', 'invite_user'])->find($request->input('id'));
+        $order = Order::with(['user', 'plan', 'commission_log', 'invite_user', 'payment'])->find($request->input('id'));
         if (!$order)
             return $this->fail([400202, '订单不存在']);
         if ($order->surplus_order_ids) {
@@ -37,7 +38,7 @@ class OrderController extends Controller
     {
         $current = $request->input('current', 1);
         $pageSize = $request->input('pageSize', 10);
-        $orderModel = Order::with('plan:id,name');
+        $orderModel = Order::with(['plan:id,name', 'user:id,remarks', 'payment:id,name,payment']);
 
         if ($request->boolean('is_commission')) {
             $orderModel->whereNotNull('invite_user_id')
@@ -61,12 +62,51 @@ class OrderController extends Controller
             return $orderArray;
         });
 
-        return $this->paginate($paginatedResults);
+        $remarksOptions = User::whereNotNull('remarks')
+            ->where('remarks', '!=', '')
+            ->whereIn('id', Order::select('user_id')->distinct())
+            ->distinct()
+            ->orderBy('remarks')
+            ->pluck('remarks')
+            ->values();
+
+        $payments = Payment::orderBy('sort', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->get(['id', 'name', 'payment', 'enable']);
+        $existingPaymentIds = $payments->pluck('id')->all();
+        $orphanedPaymentIds = Order::whereNotNull('payment_id')
+            ->when(!empty($existingPaymentIds), static fn($q) => $q->whereNotIn('payment_id', $existingPaymentIds))
+            ->distinct()
+            ->orderBy('payment_id')
+            ->pluck('payment_id');
+
+        $paymentOptions = $payments->map(static fn($payment) => [
+            'id' => (int) $payment->id,
+            'name' => (string) $payment->name,
+            'payment' => (string) $payment->payment,
+            'enable' => (bool) $payment->enable,
+        ])->concat($orphanedPaymentIds->map(static fn($id) => [
+            'id' => (int) $id,
+            'name' => "#{$id}",
+            'payment' => '',
+            'enable' => false,
+            'deleted' => true,
+        ]))->values();
+
+        return response()->json([
+            'total' => $paginatedResults->total(),
+            'current_page' => $paginatedResults->currentPage(),
+            'per_page' => $paginatedResults->perPage(),
+            'last_page' => $paginatedResults->lastPage(),
+            'data' => $paginatedResults->items(),
+            'remarks_options' => $remarksOptions,
+            'payment_options' => $paymentOptions,
+        ]);
     }
 
     private function applyFiltersAndSorts(Request $request, Builder $builder): void
     {
-        \App\Support\AdminListQuery::validate($request, 'id invite_user_id user_id plan_id coupon_id payment_id type period trade_no callback_no total_amount handling_amount discount_amount surplus_amount surplus_credit refund_amount balance_amount status commission_status commission_balance actual_commission_balance paid_at created_at updated_at');
+        \App\Support\AdminListQuery::validate($request, 'id invite_user_id user_id user_remarks plan_id coupon_id payment_id type period trade_no callback_no total_amount handling_amount discount_amount surplus_amount surplus_credit refund_amount balance_amount status commission_status commission_balance actual_commission_balance paid_at created_at updated_at');
         $this->applyFilters($request, $builder);
         $this->applySorting($request, $builder);
     }
@@ -89,6 +129,91 @@ class OrderController extends Controller
 
     private function buildFilterQuery(Builder $query, string $field, mixed $value): void
     {
+        if ($field === 'payment_id') {
+            $values = is_array($value) ? $value : [$value];
+            $hasManual = in_array('__MANUAL__', $values, true);
+            $hasFree = in_array('__FREE__', $values, true);
+            $hasEmpty = in_array('__EMPTY__', $values, true);
+            $paymentIds = array_values(array_map('intval', array_filter(
+                $values,
+                static fn($item) => is_numeric($item)
+            )));
+
+            if (!$hasManual && !$hasFree && !$hasEmpty && empty($paymentIds)) {
+                return;
+            }
+
+            $notManual = static function (Builder $subQuery): void {
+                $subQuery->whereNull('callback_no')
+                    ->orWhere('callback_no', '!=', 'manual_operation');
+            };
+            $paidStatuses = [Order::STATUS_PROCESSING, Order::STATUS_COMPLETED, Order::STATUS_DISCOUNTED];
+
+            $query->where(function (Builder $groupQuery) use ($hasManual, $hasFree, $hasEmpty, $paymentIds, $notManual, $paidStatuses) {
+                if ($hasManual) {
+                    $groupQuery->orWhere('callback_no', 'manual_operation');
+                }
+                if (!empty($paymentIds)) {
+                    $groupQuery->orWhere(function (Builder $subQuery) use ($paymentIds, $notManual) {
+                        $subQuery->whereIntegerInRaw('payment_id', $paymentIds)
+                            ->where($notManual);
+                    });
+                }
+                if ($hasFree) {
+                    $groupQuery->orWhere(function (Builder $subQuery) use ($notManual, $paidStatuses) {
+                        $subQuery->whereNull('payment_id')
+                            ->where($notManual)
+                            ->whereIn('status', $paidStatuses)
+                            ->where('total_amount', '<=', 0);
+                    });
+                }
+                if ($hasEmpty) {
+                    $groupQuery->orWhere(function (Builder $subQuery) use ($notManual, $paidStatuses) {
+                        $subQuery->whereNull('payment_id')
+                            ->where($notManual)
+                            ->where(function (Builder $unpaidQuery) use ($paidStatuses) {
+                                $unpaidQuery->whereNotIn('status', $paidStatuses)
+                                    ->orWhere('total_amount', '>', 0);
+                            });
+                    });
+                }
+            });
+            return;
+        }
+
+        if ($field === 'user_remarks') {
+            $values = is_array($value) ? $value : [$value];
+            $hasEmpty = in_array('__EMPTY__', $values, true);
+            $specificRemarks = array_values(array_filter(
+                $values,
+                static fn($item) => $item !== '__EMPTY__' && $item !== null && $item !== ''
+            ));
+
+            if ($hasEmpty && !empty($specificRemarks)) {
+                $query->where(function (Builder $subQuery) use ($specificRemarks) {
+                    $subQuery->whereDoesntHave('user')
+                        ->orWhereHas('user', function (Builder $userQuery) use ($specificRemarks) {
+                            $userQuery->whereNull('remarks')
+                                ->orWhere('remarks', '')
+                                ->orWhereIn('remarks', $specificRemarks);
+                        });
+                });
+            } elseif ($hasEmpty) {
+                $query->where(function (Builder $subQuery) {
+                    $subQuery->whereDoesntHave('user')
+                        ->orWhereHas('user', function (Builder $userQuery) {
+                            $userQuery->whereNull('remarks')
+                                ->orWhere('remarks', '');
+                        });
+                });
+            } elseif (!empty($specificRemarks)) {
+                $query->whereHas('user', function (Builder $userQuery) use ($specificRemarks) {
+                    $userQuery->whereIn('remarks', $specificRemarks);
+                });
+            }
+            return;
+        }
+
         $isNumber = !in_array($field, ['trade_no', 'callback_no', 'period'], true);
         if (is_array($value)) {
             if ($isNumber) {

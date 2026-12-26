@@ -42,6 +42,10 @@
     "sortHintPayment": "Перетаскивайте способы оплаты для сортировки, затем нажмите сохранить",
     "sortHintNotice": "Перетаскивайте объявления для сортировки, затем нажмите сохранить",
     "sortHintKnowledge": "Перетаскивайте статьи для сортировки, затем нажмите сохранить",
+    "unsavedChangesTitle": "Несохранённые изменения",
+    "unsavedChangesDesc": "Есть несохранённые изменения. Закрыть и отменить их?",
+    "unsavedReplyDesc": "Есть неотправленный текст ответа или вложения. Отменить и закрыть?",
+    "discardChanges": "Не сохранять",
     "markdown": {
       "edit": "Редактор",
       "split": "Разделить",
@@ -81,7 +85,8 @@
       "preset3Months": "3 мес.",
       "preset6Months": "6 мес.",
       "preset1Year": "1 год"
-    }
+    },
+    "clear": "Очистить"
   },
   "http": {
     "notLoggedIn": "Сначала выполните вход",
@@ -249,7 +254,13 @@
   },
   "config": {
     "subtitle": "Параметры сайта, безопасность, подписки, шаблоны, почта и Telegram",
-    "templateState": {"default": "Используется шаблон по умолчанию", "custom": "Используется свой шаблон", "fallback_default": "Временно используется шаблон по умолчанию", "reset": "Восстановить по умолчанию", "pending": "Сохраните, чтобы восстановить шаблон"},
+    "templateState": {
+      "default": "Используется шаблон по умолчанию",
+      "custom": "Используется свой шаблон",
+      "fallback_default": "Временно используется шаблон по умолчанию",
+      "reset": "Восстановить по умолчанию",
+      "pending": "Сохраните, чтобы восстановить шаблон"
+    },
     "subscribeTemplateDesc": "В шаблонах подписок можно использовать подстановки со знаком $. Подробнее см. в <guide>руководстве по подстановкам</guide>.",
     "mailTemplatesTitle": "Шаблоны писем",
     "mailTemplatesDesc": "Настройка писем подтверждения, уведомлений и напоминаний",
@@ -290,7 +301,10 @@
       "trialHour": "Часов пробы",
       "forceHttps": "Принудительный HTTPS",
       "stopRegister": "Закрыть регистрацию",
-      "ticketMustWait": "Ожидать ответа поддержки в тикетах"
+      "ticketMustWait": "Ожидать ответа поддержки в тикетах",
+      "frontendUrlCn": "URL фронтенда CN",
+      "frontendUrlTw": "URL фронтенда TW",
+      "frontendUrlHint": "Используется для разделения доменов TW/CN и двуязычных ссылок в письмах. Если пусто — берется App URL."
     },
     "safe": {
       "securePathHint": "После смены пути администратора обновите страницу по новому адресу.",
@@ -376,7 +390,9 @@
     "app": {
       "version": "Версия",
       "downloadUrl": "Ссылка загрузки"
-    }
+    },
+    "mailThemeCn": "Упрощенный китайский (default)",
+    "mailThemeTw": "Традиционный китайский (default_tw)"
   },
   "payment": {
     "subtitle": "Платёжные шлюзы, комиссии, порядок и адреса уведомлений",
@@ -386,7 +402,6 @@
     "sort": "Порядок",
     "enable": "Вкл.",
     "name": "Название",
-    "namePlaceholder": "Введите название узла",
     "namePlaceholder": "Например: Alipay",
     "gateway": "Шлюз",
     "selectGateway": "Выберите шлюз",
@@ -525,7 +540,6 @@
     "setupReadyDescription": "Сохраните токен или выполните команду установки на сервере:",
     "createSuccess": "Сервер создан",
     "name": "Название",
-    "namePlaceholder": "Введите название узла",
     "namePlaceholder": "Напр.: US-LA-01",
     "nameRequired": "Введите название сервера",
     "notes": "Заметки",
@@ -782,7 +796,8 @@
     "addRow": "Добавить",
     "outboundsHint": "JSON-массив исходящих Xray / sing-box.",
     "inboundTagLabel": "Тег входящего",
-    "enableMultiplex": "Включить Multiplex"
+    "enableMultiplex": "Включить Multiplex",
+    "monthlyTraffic": "Трафик за месяц"
   },
   "plan": {
     "pageTitle": "Тарифы",
@@ -842,8 +857,9 @@
   "order": {
     "pageSubtitle": "Просмотр и управление заказами, ручное создание и комиссии",
     "create": "Назначить заказ",
-    "searchPlaceholder": "Поиск по номеру, email...",
+    "searchPlaceholder": "Поиск по номеру заказа...",
     "allTypes": "Все типы",
+    "allPeriods": "Все периоды",
     "allStatuses": "Все статусы",
     "allCommissions": "Все комиссии",
     "onlyCommission": "Только с комиссией",
@@ -902,7 +918,14 @@
       "three_year_price": "3 года",
       "onetime_price": "Разово",
       "reset_price": "Сброс трафика"
-    }
+    },
+    "userRemarks": "Заметка пользователя",
+    "remarksEmpty": "Без заметки",
+    "paymentMethod": "Способ оплаты",
+    "paymentManual": "Вручную",
+    "paymentFree": "Бесплатно",
+    "paymentDeleted": "Удален",
+    "paymentEmpty": "Не указано"
   },
   "coupon": {
     "pageSubtitle": "Создание и управление промокодами, массовая генерация",
@@ -922,6 +945,11 @@
     "limitUse": "Общий лимит",
     "limitUsePerUser": "На пользователя",
     "validity": "Срок действия",
+    "expired": "Истёк {{days}} дн. назад",
+    "notStarted": "Начнётся через {{days}} дн.",
+    "remaining": "Осталось {{days}} дн.",
+    "startTime": "Начало",
+    "endTime": "Окончание",
     "empty": "Промокоды не найдены",
     "batchCount": "Количество (массово)",
     "batchCountPlaceholder": "Пусто для одного (иначе CSV)",
@@ -1066,6 +1094,7 @@
     "userOrders": "Заказы",
     "userInvites": "Приглашённые",
     "userTrafficLogs": "История трафика",
+    "userTickets": "Тикеты пользователя",
     "trafficLogs": {
       "title": "История использования трафика",
       "subtitle": "#{{id}} · {{email}}",
@@ -1079,7 +1108,12 @@
       "total": "Итого",
       "empty": "Записи использования трафика отсутствуют",
       "loadError": "Не удалось загрузить историю трафика",
-      "retry": "Повторить"
+      "retry": "Повторить",
+      "dailySummary": "Сводка по дням",
+      "dailySummaryHint": "По датам на странице (↑/↓ фактический, итого биллинговый)",
+      "nodeCount": "Узлов: {{count}}",
+      "nodeName": "Узел",
+      "legacyNode": "История (общая)"
     },
     "deleteTitle": "Удалить пользователя",
     "deleteDesc": "Удалить пользователя «{{email}}»?",
@@ -1175,6 +1209,7 @@
     "dialogDescription": "Создайте или измените статью в формате Markdown",
     "searchPlaceholder": "Поиск по заголовку или категории...",
     "allCategories": "Все категории",
+    "allLanguages": "Все языки",
     "status": "Статус",
     "title": "Заголовок",
     "titlePlaceholder": "Введите заголовок",
@@ -1233,6 +1268,36 @@
       "pending": "Ожидает ответа",
       "replied": "Отвечен",
       "closed": "Закрыт"
-    }
+    },
+    "visibility": {
+      "normal": "Обычные",
+      "hidden": "Скрытые",
+      "all": "Все"
+    },
+    "hiddenBadge": "Скрытый пользователь",
+    "hideUserTickets": "Скрыть тикеты пользователя",
+    "unhideUserTickets": "Показать тикеты пользователя",
+    "viewOrders": "Заказы",
+    "viewTrafficLogs": "Логи трафика",
+    "userTickets": "Тикеты пользователя",
+    "currentTicket": "Текущий",
+    "userTicketsTitle": "История тикетов",
+    "userTicketsSubtitle": "Пользователь #{{id}} · {{email}}",
+    "currentTicketBadge": "Текущий",
+    "sidebarScopeList": "Список тикетов",
+    "sidebarScopeUser": "Этот клиент",
+    "hideSuccess": "Тикеты пользователя скрыты",
+    "unhideSuccess": "Тикеты пользователя снова видны",
+    "reopenTicket": "Открыть снова",
+    "openSuccess": "Тикет открыт снова",
+    "addImage": "Добавить фото",
+    "attachmentLimitHint": "JPG/PNG, до 3 шт., всего ≤ 10 МБ (можно вставить)",
+    "attachmentInvalidType": "Поддерживаются только изображения JPG и PNG",
+    "attachmentMaxCount": "Не более {{max}} изображений за ответ",
+    "attachmentMaxSize": "Общий размер изображений не может превышать 10 МБ",
+    "openOriginalImage": "Открыть оригинал",
+    "userTicketsLoadError": "Не удалось загрузить тикеты пользователя",
+    "discardDraftTitle": "Отменить неотправленный ответ?",
+    "discardDraftDesc": "В текущем тикете есть неотправленный текст или изображения. Переключение на «{{subject}}» удалит их."
   }
 }

@@ -19,7 +19,7 @@ class User
     {
         $user = Auth::guard('sanctum')->user();
         if (!$user || $user->banned) {
-            throw new ApiException('未登录或登陆已过期', 403);
+            throw new ApiException(__('Not logged in or login has expired'), 403);
         }
         return $next($request);
     }

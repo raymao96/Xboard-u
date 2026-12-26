@@ -108,9 +108,17 @@ class PaymentService
             $notifyUrl = $this->config['notify_domain'] . $parseUrl['path'];
         }
 
+        $origin = request()->headers->get('origin');
+        if (!$origin || $origin === 'null') {
+            $origin = config('v2board.app_url');
+        }
+        $returnUrl = $origin
+            ? rtrim($origin, '/') . '/#/dashboard/checkout/' . $order['trade_no']
+            : source_base_url('/#/dashboard/checkout/' . $order['trade_no']);
+
         $payload = [
             'notify_url' => $notifyUrl,
-            'return_url' => source_base_url('/#/order/' . $order['trade_no']),
+            'return_url' => $returnUrl,
             'trade_no' => $order['merchant_reference'] ?? $order['trade_no'],
             'order_trade_no' => $order['trade_no'],
             'total_amount' => $order['total_amount'],

@@ -53,7 +53,8 @@ class Loon extends AbstractProtocol
     public function handle()
     {
         $template = LoonTemplate::state()['template'];
-        if (request()->query('loon_nodes') === '1') {
+        $isRemoteNodes = request()->query('loon_nodes') === '1';
+        if ($isRemoteNodes) {
             $nodes = $this->nodeLines($template['names']);
             $body = $nodes ? base64_encode(implode("\n", $nodes)."\n") : '';
         } else {
@@ -65,11 +66,17 @@ class Loon extends AbstractProtocol
             $nodesUrl = $remote ? $address->updateUrl(['loon_nodes' => '1']) : null;
             $body = LoonTemplate::render($template, $nodes, $address?->hosts ?? [], $nodesUrl);
         }
-        $response = response($body, 200, [
+        $headers = [
             'Content-Type' => 'text/plain; charset=utf-8',
             'Cache-Control' => 'private, no-store',
             'Subscription-Userinfo' => SubscriptionHeaders::userInfo($this->user),
-        ]);
+        ];
+        if (!$isRemoteNodes) {
+            $appName = rawurlencode((string) admin_setting('app_name', 'XBoard'));
+            $timestamp = date('YmdHis');
+            $headers['Content-Disposition'] = "attachment;filename*=UTF-8''{$appName}_{$timestamp}.conf";
+        }
+        $response = response($body, 200, $headers);
         $response->setVary('User-Agent', false);
         return $response;
     }
@@ -535,10 +542,10 @@ class Loon extends AbstractProtocol
         if (data_get($protocol_settings, 'obfs.open')) {
             $type = strtolower(trim((string) (data_get($protocol_settings, 'obfs.type') ?? 'salamander')));
             $secret = data_get($protocol_settings, 'obfs.password');
-            if ($type !== 'salamander' || !is_string($secret) || $secret === '') {
+            if (!in_array($type, ['salamander', 'gecko'], true) || !is_string($secret) || $secret === '') {
                 throw new InvalidArgumentException('unsupported or missing Loon Hysteria2 obfuscation');
             }
-            $config[] = 'salamander-password=' . self::fieldValue($secret);
+            $config[] = $type . '-password=' . self::fieldValue($secret);
         }
         $config[] = 'udp=true';
         return implode(',', array_filter($config, static fn ($v) => $v !== '')) . "\r\n";

@@ -264,13 +264,14 @@ class LoonSubscriptionTest extends TestCase
         foreach (['vmess-tcp-plain=vmess', 'vmess-tcp-http=vmess', 'transport=http', 'hu-host-only=vmess', 'host=hu-only.test',
             'hu-legacy-host=vmess', 'host=legacy-hu.test', 'hu-both-hosts=vmess', 'host=winner.test',
             'hy2-plain=Hysteria2', 'hy2-salamander=Hysteria2', 'salamander-password=obfs-secret',
+            'hy2-gecko=Hysteria2', 'gecko-password=gecko-pw',
             'vless-enc-off=VLESS', 'vless-enc-none=VLESS',
             'comma-ws=VLESS', 'path="/ws?a=1,2&b=中文"', 'quote-node=trojan'] as $expected) {
             $this->assertStringContainsString($expected, $body);
         }
         $this->assertStringNotContainsString('quote-node (2)', $body);
         foreach (['vmess-xhttp', 'vmess-kcp', 'trojan-xhttp', 'trojan-kcp', 'vless-quic', 'hu-extra-hdr',
-            'hy2-empty-obfs', 'hy2-gecko', 'hy2-unknown-obfs', 'vless-enc-on', 'vless-enc-missing',
+            'hy2-empty-obfs', 'hy2-unknown-obfs', 'vless-enc-on', 'vless-enc-missing',
             'secret-decryption-key', 'loser.test', 'bad"quote'] as $excluded) {
             $this->assertStringNotContainsString($excluded, $body);
         }

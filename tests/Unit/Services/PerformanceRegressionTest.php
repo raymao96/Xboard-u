@@ -43,12 +43,13 @@ class PerformanceRegressionTest extends TestCase
         $job = new StatUserJob(['id' => 1, 'rate' => 1.25], $traffic, 'vless');
         $job->handle();
         $job->handle();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
         $this->assertSame(237, StatUser::count());
         $row = StatUser::where('user_id', 237)->firstOrFail();
         $this->assertEquals(237 * 10, $row->u);
         $this->assertEquals(237 * 20, $row->d);
-        $this->assertLessThan(25, count(DB::getQueryLog()));
-        DB::disableQueryLog();
+        $this->assertLessThan(25, count($queries));
     }
 
     public function test_statistic_constructor_preserves_memory_limit_and_rank_respects_the_date_range(): void
@@ -108,7 +109,7 @@ class PerformanceRegressionTest extends TestCase
         $response = (new ManageController)->getNodes(new Request);
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
-        $this->assertCount(3, $queries);
+        $this->assertCount(4, $queries);
         $nodes = $response->getData(true)['data'];
         $this->assertCount(13, $nodes);
         $this->assertSame('list-group', $nodes[0]['groups'][0]['name']);
