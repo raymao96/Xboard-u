@@ -1,0 +1,8 @@
+{
+    "name": "Stripe",
+    "code": "stripe",
+    "type": "payment",
+    "version": "1.3.12",
+    "description": "Xboard 專用 Stripe 付款外掛，支援信用卡、微信支付、支付寶與加密貨幣（USDC、USDT、Bitcoin）。",
+    "author": "ZUANBIGMONKEY"
+}
