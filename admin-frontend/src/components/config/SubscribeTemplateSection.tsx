@@ -35,7 +35,10 @@ export function SubscribeTemplateSection({
   initial: ConfigMappings['subscribe_template'];
 }) {
   const { t, i18n } = useTranslation();
-  const guideUrl = `https://github.com/Toto0912/Xboard-u/blob/main/docs/subscription-templates/${i18n.resolvedLanguage ?? 'zh-CN'}.md`;
+  const docLang = ['zh-CN', 'en-US', 'ru-RU'].includes(i18n.resolvedLanguage ?? '')
+    ? i18n.resolvedLanguage
+    : 'zh-CN';
+  const guideUrl = `https://github.com/Toto0912/Xboard-u/blob/main/docs/subscription-templates/${docLang}.md`;
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TemplateKey>('subscribe_template_singbox');
   const [edits, setEdits] = useState<Partial<Record<TemplateKey, { base: string; value: string | null }>>>({});

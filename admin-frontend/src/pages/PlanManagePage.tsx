@@ -55,11 +55,6 @@ import { Textarea } from '@/components/ui/textarea';
 
 type SortKey = 'default' | 'id' | 'users';
 
-const PLAN_DESC_TEMPLATE = `### 套餐特性
-- 高速专线节点全解锁
-- 支持流媒体与 AI 服务
-- 不限设备系统（iOS / Android / Windows / macOS）`;
-
 export default function PlanManagePage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -822,7 +817,7 @@ export default function PlanManagePage() {
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-xs"
-                    onClick={() => setContent(PLAN_DESC_TEMPLATE)}
+                    onClick={() => setContent(t('plan.descTemplate'))}
                   >
                     {t('plan.useTemplate')}
                   </Button>

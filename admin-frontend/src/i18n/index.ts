@@ -1,34 +1,43 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import zhCN from '@/i18n/locales/zh-CN.json';
+import zhTW from '@/i18n/locales/zh-TW.json';
 
-export const SUPPORTED_LANGUAGES = ['zh-CN', 'en-US', 'ru-RU'] as const;
+export const SUPPORTED_LANGUAGES = ['zh-TW', 'zh-CN', 'en-US', 'ru-RU'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 const STORAGE_KEY = 'i18nextLng';
 
+function isSupportedLanguage(lang: string | null): lang is SupportedLanguage {
+  return lang !== null && SUPPORTED_LANGUAGES.some((item) => item === lang);
+}
+
 function detectInitialLanguage(): SupportedLanguage {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved && SUPPORTED_LANGUAGES.includes(saved as SupportedLanguage)) {
-    return saved as SupportedLanguage;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (isSupportedLanguage(saved)) {
+      return saved;
+    }
+  } catch {
+    // localStorage 不可用時回退預設語系
   }
-  return 'zh-CN';
+  return 'zh-TW';
 }
 
 const localeLoaders: Record<SupportedLanguage, () => Promise<{ default: Record<string, unknown> }>> = {
-  'zh-CN': async () => ({ default: zhCN }),
+  'zh-TW': async () => ({ default: zhTW }),
+  'zh-CN': () => import('@/i18n/locales/zh-CN.json'),
   'en-US': () => import('@/i18n/locales/en-US.json'),
   'ru-RU': () => import('@/i18n/locales/ru-RU.json'),
 };
 
 const initialLanguage = detectInitialLanguage();
-document.documentElement.lang = 'zh-CN';
+document.documentElement.lang = 'zh-TW';
 
 void i18n.use(initReactI18next).init({
   resources: {
-    'zh-CN': { translation: zhCN },
+    'zh-TW': { translation: zhTW },
   },
-  lng: 'zh-CN',
+  lng: 'zh-TW',
   fallbackLng: 'zh-CN',
   react: {
     bindI18n: 'languageChanged loaded',
@@ -39,18 +48,30 @@ void i18n.use(initReactI18next).init({
   },
 });
 
-if (initialLanguage !== 'zh-CN') {
+if (initialLanguage !== 'zh-TW') {
   void changeAppLanguage(initialLanguage);
 }
 
 export async function changeAppLanguage(lang: SupportedLanguage): Promise<void> {
-  if (!i18n.hasResourceBundle(lang, 'translation')) {
-    const mod = await localeLoaders[lang]();
-    i18n.addResourceBundle(lang, 'translation', mod.default, true, true);
+  try {
+    if (!i18n.hasResourceBundle(lang, 'translation')) {
+      const mod = await localeLoaders[lang]();
+      i18n.addResourceBundle(lang, 'translation', mod.default, true, true);
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // ignore storage errors
+    }
+    document.documentElement.lang = lang;
+    await i18n.changeLanguage(lang);
+  } catch (err) {
+    console.error(`Failed to switch language to ${lang}:`, err);
+    document.documentElement.lang = 'zh-TW';
+    if (i18n.language !== 'zh-TW') {
+      await i18n.changeLanguage('zh-TW');
+    }
   }
-  localStorage.setItem(STORAGE_KEY, lang);
-  document.documentElement.lang = lang;
-  await i18n.changeLanguage(lang);
 }
 
 export default i18n;

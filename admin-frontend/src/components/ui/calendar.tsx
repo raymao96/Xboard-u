@@ -199,7 +199,7 @@ export function PickerSelect({
 
 export function Calendar(props: CalendarProps) {
   const { i18n } = useTranslation();
-  const locale = i18n.language || 'zh-CN';
+  const locale = i18n.language || 'zh-TW';
   const numberOfMonths = props.numberOfMonths ?? 1;
   const yearFirst = /^(zh|ja|ko)/i.test(locale);
 
