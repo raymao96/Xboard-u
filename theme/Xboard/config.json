@@ -1,31 +1,31 @@
 {
   "name": "Xboard",
-  "description": "Xboard 开源现代用户端（牛奶白 / 深海蓝）",
+  "description": "Xboard 開源現代用戶端（牛奶白 / 深海藍）",
   "version": "2.5.1",
   "images": "",
   "configs": [
     {
-      "label": "主题色",
-      "placeholder": "请选择主题颜色",
+      "label": "主題色",
+      "placeholder": "請選擇主題色",
       "field_name": "theme_color",
       "field_type": "select",
       "select_options": {
-        "default": "默认(绿色)",
-        "blue": "蓝色",
+        "default": "預設（綠色）",
+        "blue": "藍色",
         "black": "黑色",
-        "darkblue": "暗蓝色"
+        "darkblue": "暗藍色"
       },
       "default_value": "default"
     },
     {
       "label": "背景",
-      "placeholder": "请输入背景图片URL",
+      "placeholder": "請輸入背景圖片 URL",
       "field_name": "background_url",
       "field_type": "input"
     },
     {
-      "label": "自定义页脚HTML",
-      "placeholder": "可以实现客服JS代码的加入等",
+      "label": "自訂頁尾 HTML",
+      "placeholder": "可填入客服 JS 程式碼等自訂內容",
       "field_name": "custom_html",
       "field_type": "textarea"
     }

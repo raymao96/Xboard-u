@@ -9,6 +9,7 @@
     "confirm": "确认",
     "close": "关闭",
     "refresh": "刷新",
+    "retry": "重试",
     "edit": "编辑",
     "delete": "删除",
     "preview": "预览",
@@ -162,6 +163,7 @@
   },
   "language": {
     "label": "界面语言",
+    "zh-TW": "繁體中文",
     "zh-CN": "简体中文",
     "en-US": "English",
     "ru-RU": "Русский"
@@ -567,6 +569,7 @@
     "linkedNodesTitle": "关联节点列表",
     "linkedNodesHint": "当前绑定到此服务器的全部节点：",
     "noLinkedNodes": "该服务器暂未绑定任何节点",
+    "linkedNodesLoadError": "加载关联节点列表失败，请稍后重试",
     "manageInNodes": "前往节点管理查看",
     "loadHistory": "负载历史",
     "loadHistoryHint": "展示机器上报的 CPU、内存与网络速率历史趋势。",
@@ -848,6 +851,7 @@
     "content": "订阅描述 (Markdown)",
     "contentPlaceholder": "支持 Markdown / HTML 描述...",
     "useTemplate": "插入模板",
+    "descTemplate": "### 套餐特性\n- 高速专线节点全解锁\n- 支持流媒体与 AI 服务\n- 不限设备系统（iOS / Android / Windows / macOS）",
     "forceUpdate": "强制更新现有用户",
     "forceUpdateHint": "将流量、限速、设备数和权限组同步至当前订阅用户",
     "empty": "暂无订阅套餐",

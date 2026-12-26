@@ -88,7 +88,7 @@ export async function apiRequest<T = unknown>(
 
   const headers = new Headers(customHeaders);
   headers.set('Accept', 'application/json');
-  headers.set('Content-Language', localStorage.getItem('i18nextLng') || 'zh-CN');
+  headers.set('Content-Language', localStorage.getItem('i18nextLng') || 'zh-TW');
 
   if (requiresAuth && token) {
     headers.set('Authorization', token);
@@ -183,7 +183,7 @@ export async function adminApiDownload(
 
   const headers = new Headers(customHeaders);
   headers.set('Authorization', token);
-  headers.set('Content-Language', localStorage.getItem('i18nextLng') || 'zh-CN');
+  headers.set('Content-Language', localStorage.getItem('i18nextLng') || 'zh-TW');
 
   let serializedBody: BodyInit | undefined;
   if (body instanceof FormData) {
