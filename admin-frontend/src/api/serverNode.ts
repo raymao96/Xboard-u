@@ -109,10 +109,13 @@ export function normalizeNumericIds(ids: unknown): number[] {
 
 export async function getServerNodes(): Promise<ServerNodeItem[]> {
   const res = await adminApiRequest<ServerNodeItem[]>('/server/manage/getNodes');
-  return (res.data || []).map((node) => ({
+  const rows = Array.isArray(res.data) ? res.data : [];
+  return rows.map((node) => ({
     ...node,
     group_ids: normalizeNumericIds(node.group_ids),
     route_ids: normalizeNumericIds(node.route_ids),
+    tags: Array.isArray(node.tags) ? node.tags : [],
+    groups: Array.isArray(node.groups) ? node.groups : [],
   }));
 }
 

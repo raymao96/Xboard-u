@@ -4,105 +4,127 @@ export interface ProtocolMeta {
   type: ServerProtocolType;
   label: string;
   badgeClass: string;
+  idCapsuleClass: string;
+  dotClass: string;
   supportsMultiplex: boolean;
   supportsTransport: boolean;
   supportsTargetKernel: boolean;
 }
 
-export const PROTOCOL_LIST: ProtocolMeta[] = [
-  {
+export const PROTOCOL_MAP: Record<ServerProtocolType, ProtocolMeta> = {
+  vless: {
     type: 'vless',
     label: 'VLESS',
-    badgeClass: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#1a1a1a] text-white dark:border-zinc-600',
+    dotClass: 'bg-sky-500',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
   },
-  {
+  vmess: {
     type: 'vmess',
     label: 'VMess',
-    badgeClass: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#CB3180] text-white',
+    dotClass: 'bg-pink-500',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
   },
-  {
+  trojan: {
     type: 'trojan',
     label: 'Trojan',
-    badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#EBB749] text-white',
+    dotClass: 'bg-amber-500',
     supportsMultiplex: true,
     supportsTransport: true,
     supportsTargetKernel: true,
   },
-  {
+  shadowsocks: {
     type: 'shadowsocks',
     label: 'Shadowsocks',
-    badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#489851] text-white',
+    dotClass: 'bg-emerald-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  hysteria: {
     type: 'hysteria',
     label: 'Hysteria',
-    badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#5684e6] text-white',
+    dotClass: 'bg-indigo-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  tuic: {
     type: 'tuic',
     label: 'TUIC',
-    badgeClass: 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#00C853] text-white',
+    dotClass: 'bg-cyan-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  anytls: {
     type: 'anytls',
     label: 'AnyTLS',
-    badgeClass: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#7E57C2] text-white',
+    dotClass: 'bg-fuchsia-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  mieru: {
     type: 'mieru',
     label: 'Mieru',
-    badgeClass: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#4CAF50] text-white',
+    dotClass: 'bg-teal-500',
     supportsMultiplex: true,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  naive: {
     type: 'naive',
     label: 'Naive',
-    badgeClass: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#9C27B0] text-white',
+    dotClass: 'bg-red-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  socks: {
     type: 'socks',
     label: 'SOCKS',
-    badgeClass: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#2196F3] text-white',
+    dotClass: 'bg-slate-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-  {
+  http: {
     type: 'http',
     label: 'HTTP',
-    badgeClass: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300 border-zinc-500/30',
+    badgeClass: 'border-border bg-secondary text-secondary-foreground',
+    idCapsuleClass: 'border-transparent bg-[#FF5722] text-white',
+    dotClass: 'bg-lime-500',
     supportsMultiplex: false,
     supportsTransport: false,
     supportsTargetKernel: true,
   },
-];
+};
 
-export const PROTOCOL_MAP: Record<ServerProtocolType, ProtocolMeta> = Object.fromEntries(
-  PROTOCOL_LIST.map((p) => [p.type, p]),
-) as Record<ServerProtocolType, ProtocolMeta>;
+export const PROTOCOL_LIST: ProtocolMeta[] = Object.values(PROTOCOL_MAP);
 
 export const KERNEL_NETWORKS: Record<TargetKernel, string[]> = {
   xray: ['tcp', 'ws', 'grpc', 'httpupgrade', 'xhttp'],

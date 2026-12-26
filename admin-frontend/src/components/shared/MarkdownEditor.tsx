@@ -52,7 +52,7 @@ export function MarkdownEditor({
   value,
   onChange,
   placeholder,
-  minHeight = 'min-h-[260px]',
+  minHeight = 'min-h-[380px]',
 }: MarkdownEditorProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<ViewMode>('edit');
@@ -185,15 +185,15 @@ export function MarkdownEditor({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className={`${minHeight} resize-y rounded-none border-0 bg-transparent font-mono text-xs focus-visible:ring-0`}
+            className={`${minHeight} resize-y rounded-none border-0 bg-transparent p-4 font-mono text-[15px] leading-relaxed focus-visible:ring-0`}
           />
         )}
         {mode !== 'edit' && (
-          <div className={`${minHeight} max-h-[380px] overflow-y-auto p-3 text-sm text-foreground`}>
+          <div className={`${minHeight} max-h-[520px] overflow-y-auto p-4 text-[15px] leading-relaxed text-foreground`}>
             {renderedHtml ? (
               <div className="space-y-2 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-lg [&_h2]:text-base [&_h3]:font-semibold [&_img]:max-h-64 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:bg-muted [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: renderedHtml }} />
             ) : (
-              <p className="text-xs text-muted-foreground">{t('common.markdown.emptyPreview')}</p>
+              <p className="text-sm text-muted-foreground">{t('common.markdown.emptyPreview')}</p>
             )}
           </div>
         )}

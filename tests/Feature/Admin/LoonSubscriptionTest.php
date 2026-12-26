@@ -264,13 +264,14 @@ class LoonSubscriptionTest extends TestCase
         foreach (['vmess-tcp-plain=vmess', 'vmess-tcp-http=vmess', 'transport=http', 'hu-host-only=vmess', 'host=hu-only.test',
             'hu-legacy-host=vmess', 'host=legacy-hu.test', 'hu-both-hosts=vmess', 'host=winner.test',
             'hy2-plain=Hysteria2', 'hy2-salamander=Hysteria2', 'salamander-password=obfs-secret',
+            'hy2-gecko=Hysteria2', 'gecko-password=gecko-pw',
             'vless-enc-off=VLESS', 'vless-enc-none=VLESS',
             'comma-ws=VLESS', 'path="/ws?a=1,2&b=中文"', 'quote-node=trojan'] as $expected) {
             $this->assertStringContainsString($expected, $body);
         }
         $this->assertStringNotContainsString('quote-node (2)', $body);
         foreach (['vmess-xhttp', 'vmess-kcp', 'trojan-xhttp', 'trojan-kcp', 'vless-quic', 'hu-extra-hdr',
-            'hy2-empty-obfs', 'hy2-gecko', 'hy2-unknown-obfs', 'vless-enc-on', 'vless-enc-missing',
+            'hy2-empty-obfs', 'hy2-unknown-obfs', 'vless-enc-on', 'vless-enc-missing',
             'secret-decryption-key', 'loser.test', 'bad"quote'] as $excluded) {
             $this->assertStringNotContainsString($excluded, $body);
         }
@@ -350,6 +351,63 @@ CONF;
         $this->node('reality-T', 'trojan', ['tls' => 2, 'reality_settings' => ['server_name' => 'cover.test', 'public_key' => 'pk', 'short_id' => 'ab']]);
         $inlineNoVer = $this->get('/s/'.$this->user->token.'?flag=loon')->assertOk()->getContent();
         $this->assertStringNotContainsString('reality-T=trojan', $inlineNoVer);
+    }
+
+    public function test_hy2_port_hopping_and_nodelist_alias(): void
+    {
+        $hy2Hop = [
+            'name' => 'hy2-hop',
+            'type' => 'hysteria',
+            'host' => 'hop.example.test',
+            'port' => 20000,
+            'ports' => '20000-30000',
+            'password' => 'secret-pw',
+            'protocol_settings' => [
+                'version' => 2,
+                'hop_interval' => 45,
+                'tls' => ['server_name' => 'hop.example.test'],
+            ],
+        ];
+        $line = \App\Protocols\Loon::buildHysteria('secret-pw', $hy2Hop, $this->user);
+        $this->assertStringContainsString('server-ports=20000:30000', $line);
+        $this->assertStringContainsString('hop-interval=45', $line);
+
+        foreach (['', '   '] as $emptyPorts) {
+            $emptyLine = \App\Protocols\Loon::buildHysteria('secret-pw', array_merge($hy2Hop, ['ports' => $emptyPorts]), $this->user);
+            $this->assertStringNotContainsString('server-ports=', $emptyLine);
+            $this->assertStringNotContainsString('hop-interval=', $emptyLine);
+        }
+
+        Server::create([
+            'name' => 'hy2-route-hop',
+            'type' => 'hysteria',
+            'host' => 'hop-route.example.test',
+            'port' => '20000-30000',
+            'server_port' => 20000,
+            'group_ids' => [1],
+            'show' => true,
+            'enabled' => true,
+            'rate' => 1,
+            'protocol_settings' => [
+                'version' => 2,
+                'hop_interval' => 45,
+                'hy2_settings' => ['port_range' => '20000-30000'],
+                'tls' => ['server_name' => 'hop-route.example.test'],
+            ],
+        ]);
+        $this->node('ss-alias', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+
+        $loonNodes = $this->get('/s/'.$this->user->token.'?loon_nodes=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
+        $nodelist = $this->get('/s/'.$this->user->token.'?nodelist=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
+        $this->assertSame($loonNodes, $nodelist);
+        $decoded = $this->decodeNodeList($nodelist);
+        $this->assertStringContainsString('ss-alias=Shadowsocks', $decoded);
+        $this->assertStringContainsString('server-ports=20000:30000', $decoded);
+        $this->assertStringContainsString('hop-interval=45', $decoded);
+
+        $apiLoonNodes = $this->get('/api/v1/client/subscribe?token='.$this->user->token.'&loon_nodes=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
+        $apiNodelist = $this->get('/api/v1/client/subscribe?token='.$this->user->token.'&nodelist=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
+        $this->assertSame($apiLoonNodes, $apiNodelist);
     }
 }
 

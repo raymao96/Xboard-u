@@ -42,6 +42,10 @@
     "sortHintPayment": "拖拽支付方式进行排序，完成后点击保存",
     "sortHintNotice": "拖拽公告进行排序，完成后点击保存",
     "sortHintKnowledge": "拖拽知识条目进行排序，完成后点击保存",
+    "unsavedChangesTitle": "未保存的更改",
+    "unsavedChangesDesc": "当前表单有未保存的更改，确定要放弃更改并关闭吗？",
+    "unsavedReplyDesc": "当前回复框有未发送的内容或待上传图片，确定要放弃并关闭吗？",
+    "discardChanges": "放弃更改",
     "markdown": {
       "edit": "编辑",
       "split": "分栏",
@@ -81,7 +85,8 @@
       "preset3Months": "3 个月",
       "preset6Months": "6 个月",
       "preset1Year": "1 年"
-    }
+    },
+    "clear": "清空"
   },
   "http": {
     "notLoggedIn": "请先登录",
@@ -249,7 +254,13 @@
   },
   "config": {
     "subtitle": "管理站点基础参数、安全防护、订阅规则、模板、邮件及通知渠道",
-    "templateState": {"default": "使用默认模板", "custom": "使用自定义模板", "fallback_default": "已临时使用默认模板", "reset": "恢复默认", "pending": "当前为空，保存后将恢复随包默认模板"},
+    "templateState": {
+      "default": "使用默认模板",
+      "custom": "使用自定义模板",
+      "fallback_default": "已临时使用默认模板",
+      "reset": "恢复默认",
+      "pending": "当前为空，保存后将恢复随包默认模板"
+    },
     "subscribeTemplateDesc": "订阅模板可用多种占位符 $ 进行配置，详细说明文档：<guide>订阅模板占位符指南</guide>。",
     "mailTemplatesTitle": "邮件模板管理",
     "mailTemplatesDesc": "自定义验证码、站点通知、到期提醒、流量提醒及邮件登录模板",
@@ -290,7 +301,10 @@
       "trialHour": "试用时长（小时）",
       "forceHttps": "强制 HTTPS",
       "stopRegister": "关闭新用户注册",
-      "ticketMustWait": "工单需等待客服回复"
+      "ticketMustWait": "工单需等待客服回复",
+      "frontendUrlCn": "CN 前端网址",
+      "frontendUrlTw": "TW 前端网址",
+      "frontendUrlHint": "用于 TW/CN 域名分流与双语邮件链接，留空时回退至站点 URL。"
     },
     "safe": {
       "securePathHint": "修改后台安全路径后，需通过新路径重新访问管理后台。",
@@ -376,7 +390,9 @@
     "app": {
       "version": "版本号",
       "downloadUrl": "下载地址"
-    }
+    },
+    "mailThemeCn": "简体中文 (default)",
+    "mailThemeTw": "繁體中文 (default_tw)"
   },
   "payment": {
     "subtitle": "配置线上支付接口、手续费、排序及异步回调地址",
@@ -460,7 +476,7 @@
   },
   "serverGroup": {
     "pageSubtitle": "管理权限组，控制不同套餐用户的节点访问权限。",
-    "groupId": "组ID",
+    "groupId": "组 ID",
     "create": "添加权限组",
     "createTitle": "新建权限组",
     "editTitle": "编辑权限组",
@@ -575,7 +591,7 @@
     "editTitle": "编辑节点",
     "saveNode": "保存节点",
     "nodeConfigLabel": "节点配置",
-    "nodeId": "节点ID",
+    "nodeId": "节点 ID",
     "nodeCol": "节点",
     "deployMode": "部署方式",
     "standalone": "独立部署",
@@ -588,7 +604,7 @@
     "clientSideBadge": "客户端配置",
     "clientAndServerBadge": "客户端与服务端",
     "syncPortHint": "同步连接端口到服务端口",
-    "cdnPortHint": "节点地址和连接端口供客户端连接。服务端监听端口在高级设置 → CDN套用中修改。",
+    "cdnPortHint": "节点地址和连接端口供客户端连接。服务端监听端口在高级设置 → CDN 套用中修改。",
     "hopIntervalLabel": "端口跳跃间隔（秒）",
     "hopIntervalPlaceholder": "例如：10 或 10-30，默认 30",
     "hopIntervalError": "间隔至少 5 秒，支持 10 或 10-30。",
@@ -599,7 +615,7 @@
     "optional": "可选",
     "xrayOnly": "仅 Xray 内核生效",
     "fallbackServerSide": "Fallback（服务端）",
-    "fallbackEditInCdnHint": "已启用客户端与服务端分离，请在“高级设置 → CDN套用”中修改。",
+    "fallbackEditInCdnHint": "已启用客户端与服务端分离，请在“高级设置 → CDN 套用”中修改。",
     "serverConfigSide": "服务端配置",
     "connectionSide": "连接配置",
     "kernelServerHint": "用于编辑和校验。服务器部署内核仍由节点端选择。",
@@ -620,7 +636,7 @@
     "hy2BandwidthBrutal": "带宽已设置：参与 Brutal 协商，采用双方限制中的较小值。",
     "hy2BandwidthBbr": "带宽留空：使用 BBR，并忽略客户端带宽提示。",
     "hy2PreviewDesc": "按官方文档与当前内核整理的完整类型示例。确认后替换草稿，请修改占位地址或目录。",
-    "hy2MasqueradeInCdnHint": "Masquerade 在 CDN套用的服务端配置中编辑。",
+    "hy2MasqueradeInCdnHint": "Masquerade 在 CDN 套用的服务端配置中编辑。",
     "cdnOn": "已开启",
     "cdnOff": "未开启",
     "cdnUnifiedTitle": "当前使用统一连接配置",
@@ -641,7 +657,7 @@
     "routesHint": "填写实际内核的 rules 数组。Sing-box 使用 action/outbound，Xray 使用 outboundTag；无匹配条件的规则可能接管全部流量。",
     "multiplexHint": "通过单条 TCP 连接传输多个流，降低握手延迟。",
     "dialogDescription": "支持 11 种代理协议、传输层定制、HY2 端口跳跃与 CDN 分离部署。",
-    "searchPlaceholder": "搜索节点名称、地址、ID 或标签...",
+    "searchPlaceholder": "搜索名称、地址或 ID...",
     "empty": "暂无节点",
     "allProtocols": "全部协议",
     "allGroups": "全部权限组",
@@ -699,7 +715,7 @@
     "deprecatedFlowWarning": "当前流控 {{flow}} 已被 Xray 废弃，建议切换为 None 或 xtls-rprx-vision。",
     "vlessEncryption": "VLESS 额外加密",
     "generateRealityKeys": "随机生成 Reality 密钥对",
-    "realityHandshakePortHint": "留空默认443，Dest 未指定端口时才生效",
+    "realityHandshakePortHint": "留空默认 443，Dest 未指定端口时才生效",
     "generateVlessKeys": "随机生成 VLESS ENC 密钥对",
     "keyGenerationFailed": "密钥生成失败，请重试",
     "randomShortId": "随机生成",
@@ -753,7 +769,7 @@
     "protocolSwitchTitle": "切换协议确认",
     "protocolSwitchDesc": "当前节点已配置 CDN 服务端参数，切换协议将清空现有 CDN 服务端配置，是否继续？",
     "tabs": {
-      "cdn": "CDN套用",
+      "cdn": "CDN 套用",
       "cert": "证书配置",
       "outbounds": "自定义出站",
       "routes": "自定义路由",
@@ -780,7 +796,8 @@
     "addRow": "添加一行",
     "outboundsHint": "支持 Xray / sing-box 原生出站 JSON 数组。",
     "inboundTagLabel": "当前入站标签",
-    "enableMultiplex": "启用多路复用 (Multiplex)"
+    "enableMultiplex": "启用多路复用 (Multiplex)",
+    "monthlyTraffic": "本月流量"
   },
   "plan": {
     "pageTitle": "订阅管理",
@@ -812,10 +829,10 @@
     "resetMethod": "流量重置方式",
     "resetMethods": {
       "system": "跟随系统",
-      "firstDayMonth": "每月1号重置",
+      "firstDayMonth": "每月 1 号重置",
       "monthly": "按月重置 (下单日)",
       "never": "永不重置",
-      "firstDayYear": "每年1月1日重置",
+      "firstDayYear": "每年 1 月 1 日重置",
       "yearly": "按年重置 (下单日)"
     },
     "periods": {
@@ -840,8 +857,9 @@
   "order": {
     "pageSubtitle": "查看与管理用户订单、手动分配订单、收款确认与佣金状态",
     "create": "分配订单",
-    "searchPlaceholder": "搜索订单号、邮箱、回调单号...",
+    "searchPlaceholder": "搜索订单号...",
     "allTypes": "全部类型",
+    "allPeriods": "全部周期",
     "allStatuses": "全部状态",
     "allCommissions": "全部佣金状态",
     "onlyCommission": "仅看有佣金",
@@ -900,7 +918,14 @@
       "three_year_price": "三年付",
       "onetime_price": "一次性",
       "reset_price": "重置流量"
-    }
+    },
+    "userRemarks": "用户备注",
+    "remarksEmpty": "无备注",
+    "paymentMethod": "付款方式",
+    "paymentManual": "手动确认",
+    "paymentFree": "免费订单",
+    "paymentDeleted": "已删除",
+    "paymentEmpty": "未指定"
   },
   "coupon": {
     "pageSubtitle": "创建与管理优惠券，支持固定金额、百分比折扣及批量导出",
@@ -920,6 +945,11 @@
     "limitUse": "总使用次数",
     "limitUsePerUser": "单用户次数",
     "validity": "有效期",
+    "expired": "已过期 {{days}} 天",
+    "notStarted": "{{days}} 天后开始",
+    "remaining": "剩余 {{days}} 天",
+    "startTime": "开始时间",
+    "endTime": "结束时间",
     "empty": "暂无优惠券",
     "batchCount": "批量生成数量",
     "batchCountPlaceholder": "留空为单张创建（填写则下载 CSV）",
@@ -1064,6 +1094,7 @@
     "userOrders": "TA 的订单",
     "userInvites": "TA 邀请的人",
     "userTrafficLogs": "流量使用记录",
+    "userTickets": "TA 的工单",
     "trafficLogs": {
       "title": "流量使用记录",
       "subtitle": "#{{id}} · {{email}}",
@@ -1077,7 +1108,12 @@
       "total": "总计",
       "empty": "暂无流量使用记录",
       "loadError": "加载流量使用记录失败",
-      "retry": "重试"
+      "retry": "重试",
+      "dailySummary": "每日汇总",
+      "dailySummaryHint": "按当前页日期统计（↑/↓ 为折算后实际流量，总计为计费流量）",
+      "nodeCount": "{{count}} 个节点",
+      "nodeName": "节点名称",
+      "legacyNode": "历史汇总"
     },
     "deleteTitle": "删除用户",
     "deleteDesc": "确定要永久删除用户「{{email}}」及其关联数据吗？",
@@ -1127,9 +1163,9 @@
     "empty": "暂无流量重置记录",
     "types": {
       "monthly": "按月重置",
-      "first_day_month": "每月1日重置",
+      "first_day_month": "每月 1 日重置",
       "yearly": "按年重置",
-      "first_day_year": "每年1月1日重置",
+      "first_day_year": "每年 1 月 1 日重置",
       "manual": "手动重置",
       "purchase": "购买重置"
     },
@@ -1173,6 +1209,7 @@
     "dialogDescription": "发布或编辑知识库文章，支持多语言与 Markdown 格式",
     "searchPlaceholder": "搜索知识标题或分类...",
     "allCategories": "全部分类",
+    "allLanguages": "全部语言",
     "status": "状态",
     "title": "标题",
     "titlePlaceholder": "请输入知识标题",
@@ -1231,6 +1268,36 @@
       "pending": "待回复",
       "replied": "已回复",
       "closed": "已关闭"
-    }
+    },
+    "visibility": {
+      "normal": "常规工单",
+      "hidden": "已隐藏",
+      "all": "全部工单"
+    },
+    "hiddenBadge": "已隐藏用户",
+    "hideUserTickets": "隐藏该用户工单",
+    "unhideUserTickets": "取消隐藏用户工单",
+    "viewOrders": "查看订单",
+    "viewTrafficLogs": "流量记录",
+    "userTickets": "TA 的工单",
+    "currentTicket": "当前工单",
+    "userTicketsTitle": "过往工单",
+    "userTicketsSubtitle": "用户 #{{id}} · {{email}}",
+    "currentTicketBadge": "当前工单",
+    "sidebarScopeList": "工单列表",
+    "sidebarScopeUser": "该用户",
+    "hideSuccess": "已隐藏该用户的工单",
+    "unhideSuccess": "已取消隐藏该用户的工单",
+    "reopenTicket": "重新开启",
+    "openSuccess": "工单已重新开启",
+    "addImage": "上传图片",
+    "attachmentLimitHint": "JPG/PNG，最多 3 张，合计 ≤ 10MB，可粘贴截图",
+    "attachmentInvalidType": "仅支持 JPG 或 PNG 图片格式",
+    "attachmentMaxCount": "单次最多上传 {{max}} 张图片",
+    "attachmentMaxSize": "图片总大小不能超过 10MB",
+    "openOriginalImage": "在新标签页打开原图",
+    "userTicketsLoadError": "加载用户工单列表失败",
+    "discardDraftTitle": "放弃未发送的回复？",
+    "discardDraftDesc": "当前工单有未发送的文字或待上传图片，切换到「{{subject}}」将丢弃这些内容。"
   }
 }

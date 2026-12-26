@@ -85,7 +85,7 @@ class PaymentAttemptTest extends TestCase
         $this->assertSame(200, $r->status(), $r->getContent());
         parse_str(parse_url($r->json('data'), PHP_URL_QUERY), $query);
         $this->assertSame($p->name, $query['pid']);
-        $this->assertStringEndsWith('/#/order/'.$this->order->trade_no, $query['return_url']);
+        $this->assertStringEndsWith('/#/dashboard/checkout/'.$this->order->trade_no, $query['return_url']);
         return $query;
     }
 

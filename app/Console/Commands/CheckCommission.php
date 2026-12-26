@@ -41,6 +41,7 @@ class CheckCommission extends Command
         if ((int)admin_setting('commission_auto_check_enable', 1)) {
             Order::where('commission_status', 0)
                 ->where('invite_user_id', '!=', NULL)
+                ->where('commission_balance', '>', 0)
                 ->whereIn('status', Order::COMMISSION_ELIGIBLE_STATUSES)
                 ->where('updated_at', '<=', strtotime('-3 day', time()))
                 ->update([
@@ -52,6 +53,7 @@ class CheckCommission extends Command
     public function autoPayCommission()
     {
         $pending = Order::where('commission_status', 1)->whereNotNull('invite_user_id')
+            ->where('commission_balance', '>', 0)
             ->whereIn('status', Order::COMMISSION_ELIGIBLE_STATUSES);
         foreach ((clone $pending)->select('id')->lazyById(200) as $candidate) {
             DB::transaction(function () use ($pending, $candidate) {

@@ -9,7 +9,7 @@ source_root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$runtime"
 cp "$assets/compose.yaml" compose.yaml
 if [[ -n ${RELEASE_IMAGE:-} ]]; then
-    sed -i "s|image: ghcr.io/toto0912/xboard-u:.*|image: $RELEASE_IMAGE|" compose.yaml
+    sed -i -E "s#image: ghcr\.io/(toto0912|raymao96)/xboard-u:.*#image: $RELEASE_IMAGE#" compose.yaml
 fi
 touch .env
 mkdir -p .docker/.data storage/logs storage/theme plugins

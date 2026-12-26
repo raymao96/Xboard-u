@@ -105,6 +105,8 @@ export function NodeEditorDialog({
   const [customOutbounds, setCustomOutbounds] = useState<Array<Record<string, unknown>>>([]);
   const [customRoutes, setCustomRoutes] = useState<Array<Record<string, unknown>>>([]);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState('');
 
   // More Node Attributes
   const [rateTimeEnable, setRateTimeEnable] = useState(false);
@@ -123,57 +125,161 @@ export function NodeEditorDialog({
   const [routeIds, setRouteIds] = useState<number[]>([]);
   const [show, setShow] = useState(true);
 
+  const serializeNodeSnapshot = (data: {
+    protocol: ServerProtocolType;
+    name: string;
+    rate: string;
+    host: string;
+    port: string;
+    serverPort: string;
+    hopIntervalRaw: string;
+    protocolSettings: Record<string, unknown>;
+    cdnSettings: CdnSettings;
+    certConfig: CertConfig;
+    customOutbounds: Array<Record<string, unknown>>;
+    customRoutes: Array<Record<string, unknown>>;
+    rateTimeEnable: boolean;
+    rateTimeRanges: RateTimeRange[];
+    transferEnableGb: string;
+    code: string;
+    groupIds: number[];
+    tags: string[];
+    machineId: number | null;
+    enabled: boolean;
+    parentId: number | null;
+    routeIds: number[];
+    show: boolean;
+  }) => JSON.stringify(data);
+
+  const isDirty =
+    open &&
+    initialSnapshot !== '' &&
+    serializeNodeSnapshot({
+      protocol,
+      name,
+      rate,
+      host,
+      port,
+      serverPort,
+      hopIntervalRaw,
+      protocolSettings,
+      cdnSettings,
+      certConfig,
+      customOutbounds,
+      customRoutes,
+      rateTimeEnable,
+      rateTimeRanges,
+      transferEnableGb,
+      code,
+      groupIds,
+      tags,
+      machineId,
+      enabled,
+      parentId,
+      routeIds,
+      show,
+    }) !== initialSnapshot;
+
+  const requestClose = () => {
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     if (editing) {
+      const ps = JSON.parse(JSON.stringify(editing.protocol_settings ?? {})) as Record<
+        string,
+        unknown
+      >;
+      const minHop = ps.hop_interval;
+      const maxHop = ps.hop_interval_max;
+      const nextHopIntervalRaw =
+        minHop != null && minHop !== ''
+          ? Number(maxHop) > Number(minHop)
+            ? `${minHop}-${maxHop}`
+            : String(minHop)
+          : '';
+      const nextCdnSettings = JSON.parse(
+        JSON.stringify(editing.cdn_settings ?? { enabled: false }),
+      ) as CdnSettings;
+      const nextCertConfig = JSON.parse(JSON.stringify(editing.cert_config ?? {})) as CertConfig;
+      const nextCustomOutbounds = JSON.parse(
+        JSON.stringify(editing.custom_outbounds ?? []),
+      ) as Array<Record<string, unknown>>;
+      const nextCustomRoutes = JSON.parse(
+        JSON.stringify(editing.custom_routes ?? []),
+      ) as Array<Record<string, unknown>>;
+      const nextRateTimeEnable = Boolean(editing.rate_time_enable);
+      const nextRateTimeRanges = editing.rate_time_ranges ?? [];
+      const nextTransferEnableGb = bytesToGbInput(editing.transfer_enable);
+      const nextCode = editing.code ?? '';
+      const nextGroupIds = normalizeNumericIds(editing.group_ids);
+      const nextTags = editing.tags ?? [];
+      const nextMachineId = editing.machine_id ?? null;
+      const nextEnabled = editing.enabled !== undefined ? Boolean(editing.enabled) : true;
+      const nextParentId = editing.parent_id ?? null;
+      const nextRouteIds = normalizeNumericIds(editing.route_ids);
+      const nextShow = Boolean(editing.show);
+
       setProtocol(editing.type);
       setName(editing.name ?? '');
       setRate(String(editing.rate ?? '1'));
       setHost(editing.host ?? '');
       setPort(String(editing.port ?? ''));
       setServerPort(String(editing.server_port ?? ''));
-      const ps = JSON.parse(JSON.stringify(editing.protocol_settings ?? {})) as Record<
-        string,
-        unknown
-      >;
       setProtocolSettings(ps);
-      const minHop = ps.hop_interval;
-      const maxHop = ps.hop_interval_max;
-      setHopIntervalRaw(
-        minHop != null && minHop !== ''
-          ? Number(maxHop) > Number(minHop)
-            ? `${minHop}-${maxHop}`
-            : String(minHop)
-          : '',
-      );
-      setCdnSettings(
-        JSON.parse(JSON.stringify(editing.cdn_settings ?? { enabled: false })) as CdnSettings,
-      );
-      setCertConfig(JSON.parse(JSON.stringify(editing.cert_config ?? {})) as CertConfig);
-      setCustomOutbounds(
-        JSON.parse(JSON.stringify(editing.custom_outbounds ?? [])) as Array<
-          Record<string, unknown>
-        >,
-      );
-      setCustomRoutes(
-        JSON.parse(JSON.stringify(editing.custom_routes ?? [])) as Array<
-          Record<string, unknown>
-        >,
-      );
-      setRateTimeEnable(Boolean(editing.rate_time_enable));
-      setRateTimeRanges(editing.rate_time_ranges ?? []);
-      setTransferEnableGb(bytesToGbInput(editing.transfer_enable));
+      setHopIntervalRaw(nextHopIntervalRaw);
+      setCdnSettings(nextCdnSettings);
+      setCertConfig(nextCertConfig);
+      setCustomOutbounds(nextCustomOutbounds);
+      setCustomRoutes(nextCustomRoutes);
+      setRateTimeEnable(nextRateTimeEnable);
+      setRateTimeRanges(nextRateTimeRanges);
+      setTransferEnableGb(nextTransferEnableGb);
       setTransferDirty(false);
-      setCode(editing.code ?? '');
-      setGroupIds(normalizeNumericIds(editing.group_ids));
-      setTags(editing.tags ?? []);
-      setMachineId(editing.machine_id ?? null);
-      setEnabled(editing.enabled !== undefined ? Boolean(editing.enabled) : true);
-      setParentId(editing.parent_id ?? null);
-      setRouteIds(normalizeNumericIds(editing.route_ids));
-      setShow(Boolean(editing.show));
+      setCode(nextCode);
+      setGroupIds(nextGroupIds);
+      setTags(nextTags);
+      setMachineId(nextMachineId);
+      setEnabled(nextEnabled);
+      setParentId(nextParentId);
+      setRouteIds(nextRouteIds);
+      setShow(nextShow);
       setAdvancedOpen(openAdvancedOnStart);
+      setInitialSnapshot(
+        serializeNodeSnapshot({
+          protocol: editing.type,
+          name: editing.name ?? '',
+          rate: String(editing.rate ?? '1'),
+          host: editing.host ?? '',
+          port: String(editing.port ?? ''),
+          serverPort: String(editing.server_port ?? ''),
+          hopIntervalRaw: nextHopIntervalRaw,
+          protocolSettings: ps,
+          cdnSettings: nextCdnSettings,
+          certConfig: nextCertConfig,
+          customOutbounds: nextCustomOutbounds,
+          customRoutes: nextCustomRoutes,
+          rateTimeEnable: nextRateTimeEnable,
+          rateTimeRanges: nextRateTimeRanges,
+          transferEnableGb: nextTransferEnableGb,
+          code: nextCode,
+          groupIds: nextGroupIds,
+          tags: nextTags,
+          machineId: nextMachineId,
+          enabled: nextEnabled,
+          parentId: nextParentId,
+          routeIds: nextRouteIds,
+          show: nextShow,
+        }),
+      );
     } else {
+      const nextProtocolSettings = defaultProtocolSettings('vless');
+      const nextCdnSettings: CdnSettings = { enabled: false };
       setProtocol('vless');
       setName('');
       setRate('1');
@@ -181,8 +287,8 @@ export function NodeEditorDialog({
       setPort('443');
       setServerPort('443');
       setHopIntervalRaw('');
-      setProtocolSettings(defaultProtocolSettings('vless'));
-      setCdnSettings({ enabled: false });
+      setProtocolSettings(nextProtocolSettings);
+      setCdnSettings(nextCdnSettings);
       setCertConfig({});
       setCustomOutbounds([]);
       setCustomRoutes([]);
@@ -199,7 +305,35 @@ export function NodeEditorDialog({
       setRouteIds([]);
       setShow(true);
       setAdvancedOpen(false);
+      setInitialSnapshot(
+        serializeNodeSnapshot({
+          protocol: 'vless',
+          name: '',
+          rate: '1',
+          host: '',
+          port: '443',
+          serverPort: '443',
+          hopIntervalRaw: '',
+          protocolSettings: nextProtocolSettings,
+          cdnSettings: nextCdnSettings,
+          certConfig: {},
+          customOutbounds: [],
+          customRoutes: [],
+          rateTimeEnable: false,
+          rateTimeRanges: [],
+          transferEnableGb: '',
+          code: '',
+          groupIds: [],
+          tags: [],
+          machineId: null,
+          enabled: true,
+          parentId: null,
+          routeIds: [],
+          show: true,
+        }),
+      );
     }
+    setDiscardConfirmOpen(false);
     setTagInput('');
     setDraftInvalid(false);
     setPendingProtocol(null);
@@ -371,8 +505,21 @@ export function NodeEditorDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[calc(100dvh-48px)] w-[min(920px,calc(100vw-40px))] max-w-[920px] flex-col gap-0 overflow-hidden rounded-[15px] bg-[var(--xb-surface)] p-0">
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (next) onOpenChange(true);
+          else requestClose();
+        }}
+      >
+        <DialogContent
+          className="flex max-h-[calc(100dvh-48px)] w-[min(920px,calc(100vw-40px))] max-w-[920px] flex-col gap-0 overflow-hidden rounded-[15px] bg-[var(--xb-surface)] p-0"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => {
+            e.preventDefault();
+            requestClose();
+          }}
+        >
           {/* Fixed Header matching xb-node-head */}
           <div className="shrink-0 border-b bg-[var(--xb-heading)] px-7 pb-5 pt-6 pr-12">
             <div className="mb-2 text-[10px] font-medium uppercase tracking-[0.17em] text-muted-foreground">
@@ -418,22 +565,22 @@ export function NodeEditorDialog({
               <div className="space-y-4 border-b pb-6">
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <div className="flex-[2] space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">{t('serverNode.name')}</Label>
+                    <Label className="text-sm text-muted-foreground">{t('serverNode.name')}</Label>
                     <Input
-                      className="h-10 text-xs"
+                      className="h-10 text-sm"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t('serverNode.namePlaceholder')}
                     />
                   </div>
                   <div className="flex-1 space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">{t('serverNode.rate')}</Label>
+                    <Label className="text-sm text-muted-foreground">{t('serverNode.rate')}</Label>
                     <div className="relative flex items-center">
                       <Input
                         type="number"
                         min={0}
                         step="0.1"
-                        className="h-10 pr-8 font-mono text-xs"
+                        className="h-10 pr-8 font-mono text-sm"
                         value={rate}
                         onChange={(e) => setRate(e.target.value)}
                       />
@@ -456,7 +603,7 @@ export function NodeEditorDialog({
                   <div className="space-y-4 border-t p-4">
                     <div className="flex items-center justify-between rounded-lg border bg-[var(--input-bg)] px-3.5 py-2.5">
                       <div>
-                        <Label className="text-xs font-medium">{t('serverNode.dynamicRate')}</Label>
+                        <Label className="text-sm font-medium">{t('serverNode.dynamicRate')}</Label>
                         <p className="text-[11px] text-muted-foreground">
                           {t('serverNode.dynamicRateHint')}
                         </p>
@@ -491,7 +638,7 @@ export function NodeEditorDialog({
                               type="number"
                               step="0.1"
                               min={0}
-                              className="h-8 w-24 font-mono text-xs"
+                              className="h-8 w-24 font-mono text-sm"
                               value={r.rate}
                               onChange={(e) => {
                                 const next = [...rateTimeRanges];
@@ -531,14 +678,14 @@ export function NodeEditorDialog({
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-sm text-muted-foreground">
                           {t('serverNode.trafficLimitGb')}
                         </Label>
                         <Input
                           type="number"
                           min={0}
                           step="any"
-                          className="h-10 font-mono text-xs"
+                          className="h-10 font-mono text-sm"
                           value={transferEnableGb}
                           onChange={(e) => {
                             setTransferEnableGb(e.target.value);
@@ -548,11 +695,11 @@ export function NodeEditorDialog({
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-sm text-muted-foreground">
                           {t('serverNode.customCode')}
                         </Label>
                         <Input
-                          className="h-10 font-mono text-xs"
+                          className="h-10 font-mono text-sm"
                           value={code}
                           onChange={(e) => setCode(e.target.value)}
                           placeholder="Optional"
@@ -561,7 +708,7 @@ export function NodeEditorDialog({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">{t('serverNode.tags')}</Label>
+                      <Label className="text-sm text-muted-foreground">{t('serverNode.tags')}</Label>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {tags.map((tag) => (
                           <Badge key={tag} variant="secondary" className="gap-1">
@@ -576,7 +723,7 @@ export function NodeEditorDialog({
                         ))}
                         <div className="flex items-center gap-1.5">
                           <Input
-                            className="h-8 w-44 text-xs"
+                            className="h-8 w-44 text-sm"
                             value={tagInput}
                             onChange={(e) => setTagInput(e.target.value)}
                             onKeyDown={(e) => {
@@ -601,7 +748,7 @@ export function NodeEditorDialog({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
+                      <Label className="text-sm text-muted-foreground">
                         {t('serverNode.groups')}
                       </Label>
                       <div className="flex flex-wrap gap-3 rounded-lg border bg-[var(--input-bg)] p-3">
@@ -657,9 +804,9 @@ export function NodeEditorDialog({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">{t('serverNode.host')}</Label>
+                  <Label className="text-sm text-muted-foreground">{t('serverNode.host')}</Label>
                   <Input
-                    className="h-10 font-mono text-xs"
+                    className="h-10 font-mono text-sm"
                     value={host}
                     onChange={(e) => setHost(e.target.value)}
                     placeholder="node.example.com"
@@ -668,9 +815,9 @@ export function NodeEditorDialog({
 
                 <div className="flex items-end gap-2">
                   <div className="flex-1 space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">{t('serverNode.port')}</Label>
+                    <Label className="text-sm text-muted-foreground">{t('serverNode.port')}</Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={port}
                       onChange={(e) => setPort(e.target.value)}
                       placeholder={isHy2V2 ? '443 or 60000-65000' : '443'}
@@ -688,11 +835,11 @@ export function NodeEditorDialog({
                     <ArrowLeftRight className="h-4 w-4" />
                   </Button>
                   <div className="flex-1 space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className="text-sm text-muted-foreground">
                       {t('serverNode.serverPort')}
                     </Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       value={displayServerPort}
                       disabled={cdnEnabled}
                       onChange={(e) => setServerPort(e.target.value)}
@@ -709,11 +856,11 @@ export function NodeEditorDialog({
 
                 {isHy2V2 && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className="text-sm text-muted-foreground">
                       {t('serverNode.hopIntervalLabel')}
                     </Label>
                     <Input
-                      className="h-10 font-mono text-xs"
+                      className="h-10 font-mono text-sm"
                       disabled={!hy2PortHopEnabled}
                       value={hopIntervalRaw}
                       onChange={(e) => setHopIntervalRaw(e.target.value)}
@@ -746,7 +893,7 @@ export function NodeEditorDialog({
                 <div className="space-y-4 border-t p-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
+                      <Label className="text-sm text-muted-foreground">
                         {t('serverNode.parentNode')}
                       </Label>
                       <Select
@@ -768,7 +915,7 @@ export function NodeEditorDialog({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
+                      <Label className="text-sm text-muted-foreground">
                         {t('serverNode.machine')}
                       </Label>
                       <Select
@@ -791,7 +938,7 @@ export function NodeEditorDialog({
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">{t('serverNode.routes')}</Label>
+                    <Label className="text-sm text-muted-foreground">{t('serverNode.routes')}</Label>
                     {editing?.dns_capability_pending && <p className="text-xs text-muted-foreground">{t('serverNode.pendingDns')}</p>}
                     {routeIds.length > 0 && <ol className="space-y-1">
                       {routeIds.map((id, index) => (
@@ -843,7 +990,7 @@ export function NodeEditorDialog({
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="flex items-center justify-between rounded-lg border bg-[var(--input-bg)] px-3.5 py-2.5">
-                      <Label className="text-xs">{t('serverNode.showInSubscribe')}</Label>
+                      <Label className="text-sm">{t('serverNode.showInSubscribe')}</Label>
                       <Switch checked={show} onCheckedChange={setShow} />
                     </div>
                     <div className="flex items-center justify-between rounded-lg border bg-[var(--input-bg)] px-3.5 py-2.5">
@@ -853,7 +1000,7 @@ export function NodeEditorDialog({
                             tabIndex={0}
                             className="inline-flex cursor-help items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Label className="cursor-help text-xs">{t('serverNode.nodeEnabled')}</Label>
+                            <Label className="cursor-help text-sm">{t('serverNode.nodeEnabled')}</Label>
                             <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           </span>
                         </TooltipTrigger>
@@ -890,7 +1037,7 @@ export function NodeEditorDialog({
                 type="button"
                 variant="ghost"
                 className="h-9 text-xs"
-                onClick={() => onOpenChange(false)}
+                onClick={requestClose}
                 disabled={saveMutation.isPending}
               >
                 {t('common.cancel')}
@@ -944,6 +1091,19 @@ export function NodeEditorDialog({
             switchProtocol(pendingProtocol, true);
             setPendingProtocol(null);
           }
+        }}
+      />
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title={t('common.unsavedChangesTitle')}
+        description={t('common.unsavedChangesDesc')}
+        confirmLabel={t('common.discardChanges')}
+        destructive
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          onOpenChange(false);
         }}
       />
     </>
