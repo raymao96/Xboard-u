@@ -295,7 +295,7 @@ class OrderController extends Controller
             return $this->fail([400202, '订单不存在']);
         }
         if ($order->status !== 0)
-            return $this->fail([400, '只能对待支付的订单进行操作']);
+            return $this->fail([400, '僅限待付款訂單可執行此變更']);
 
         $orderService = new OrderService($order);
         if (!$orderService->paid('manual_operation')) {
@@ -312,7 +312,7 @@ class OrderController extends Controller
             return $this->fail([400202, '订单不存在']);
         }
         if ($order->status !== 0)
-            return $this->fail([400, '只能对待支付的订单进行操作']);
+            return $this->fail([400, '僅限待付款訂單可執行此變更']);
 
         $orderService = new OrderService($order);
         if (!$orderService->cancel()) {
@@ -371,7 +371,7 @@ class OrderController extends Controller
             $plan = PlanService::lockForSale($plan);
             $user = User::lockForUpdate()->findOrFail($user->id);
             if (app(UserService::class)->isNotCompleteOrderByUserId($user->id)) {
-                return $this->fail([400, '该用户还有待支付的订单，无法分配']);
+                return $this->fail([400, '此用戶仍有待付款訂單，無法指派']);
             }
             $order = new Order();
             $orderService = new OrderService($order);

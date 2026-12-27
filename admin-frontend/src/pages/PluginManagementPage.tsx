@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,28 +18,27 @@ import {
   deletePlugin,
   disablePlugin,
   enablePlugin,
-  getPluginConfig,
-  getPlugins,
   getPluginTypes,
   installPlugin,
   uninstallPlugin,
-  updatePluginConfig,
   upgradePlugin,
   uploadPlugin,
   type PluginItem,
 } from '@/api/plugin';
+import { ApiError } from '@/lib/api';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { usePluginNavigation } from '@/plugins/PluginNavigation';
+import { PluginConfigDialog } from '@/plugins/PluginConfigDialog';
 import {
-  DynamicConfigFields,
-  type DynamicFieldSchema,
-} from '@/components/shared/DynamicConfigFields';
+  afterPackageChange, afterPluginAction, canSend, pluginList, pluginVersions, watchPluginListFocus,
+} from '@/plugins/cache';
+import { hasFields } from '@/plugins/fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -48,6 +47,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+const actions = {
+  install: installPlugin, uninstall: uninstallPlugin, enable: enablePlugin,
+  disable: disablePlugin, upgrade: upgradePlugin, delete: deletePlugin,
+};
+
+type PluginAction = { kind: keyof typeof actions; code: string }
+  | { kind: 'upload'; file: File; before?: Map<string, string> };
+
 export default function PluginManagementPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -55,10 +62,9 @@ export default function PluginManagementPage() {
 
   const [typeFilter, setTypeFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [configPlugin, setConfigPlugin] = useState<PluginItem | null>(null);
-  const [configSchema, setConfigSchema] = useState<Record<string, DynamicFieldSchema>>({});
-  const [configValues, setConfigValues] = useState<Record<string, unknown>>({});
-  const [loadingConfig, setLoadingConfig] = useState(false);
+  const sequence = useRef(0);
+  const submitting = useRef(false);
+  const [dialog, setDialog] = useState<{ plugin: PluginItem; id: number } | null>(null);
   const [readmePlugin, setReadmePlugin] = useState<PluginItem | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     type: 'uninstall' | 'delete';
@@ -70,91 +76,58 @@ export default function PluginManagementPage() {
     queryFn: getPluginTypes,
   });
 
-  const pluginsQuery = useQuery({
-    queryKey: ['admin-plugins', typeFilter],
-    queryFn: () => getPlugins(typeFilter),
-  });
-
-  const invalidatePlugins = () => {
-    void queryClient.invalidateQueries({ queryKey: ['admin-plugins'] });
-  };
+  const pluginsQuery = useQuery(pluginList(typeFilter));
+  const navigation = usePluginNavigation();
+  useEffect(() => watchPluginListFocus(queryClient), [queryClient]);
 
   const actionMutation = useMutation({
-    mutationFn: async (action: { kind: string; code: string }) => {
-      switch (action.kind) {
-        case 'install':
-          return installPlugin(action.code);
-        case 'uninstall':
-          return uninstallPlugin(action.code);
-        case 'enable':
-          return enablePlugin(action.code);
-        case 'disable':
-          return disablePlugin(action.code);
-        case 'upgrade':
-          return upgradePlugin(action.code);
-        case 'delete':
-          return deletePlugin(action.code);
-      }
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (action: PluginAction) => {
+      if (action.kind === 'upload') return uploadPlugin(action.file);
+      await actions[action.kind](action.code);
     },
-    onSuccess: () => {
-      toast.success(t('common.operationSuccess'));
+    onSuccess: async (code, action) => {
       setConfirmAction(null);
-      invalidatePlugins();
-    },
-  });
-
-  const uploadMutation = useMutation({
-    mutationFn: (file: File) => uploadPlugin(file),
-    onSuccess: () => {
-      toast.success(t('plugin.uploadSuccess'));
-      invalidatePlugins();
-    },
-  });
-
-  const saveConfigMutation = useMutation({
-    mutationFn: () => {
-      if (!configPlugin) return Promise.resolve();
-      return updatePluginConfig(configPlugin.code, configValues);
-    },
-    onSuccess: () => {
-      toast.success(t('common.saveSuccess'));
-      setConfigPlugin(null);
-      invalidatePlugins();
-    },
-  });
-
-  const openConfigDialog = async (plugin: PluginItem) => {
-    setConfigPlugin(plugin);
-    setLoadingConfig(true);
-    try {
-      const schema = await getPluginConfig(plugin.code);
-      setConfigSchema(schema);
-      const initial: Record<string, unknown> = {};
-      for (const [k, field] of Object.entries(schema)) {
-        initial[k] = field.value ?? '';
+      if (action.kind === 'upload') {
+        toast.success(t('plugin.uploadSuccess'));
+        await afterPackageChange(queryClient, code, action.before);
+      } else {
+        toast.success(t('common.operationSuccess'));
+        await afterPluginAction(queryClient, action.kind, action.code);
       }
-      setConfigValues(initial);
-    } catch {
-      setConfigPlugin(null);
-    } finally {
-      setLoadingConfig(false);
-    }
-  };
+    },
+    onError: async (error, action) => {
+      // Even a failed install can leave migrations that prevent file deletion.
+      if (action.kind === 'install') return afterPluginAction(queryClient, action.kind, action.code);
+      // A rejected ZIP leaves caches intact unless the upgrade was interrupted.
+      if (!(error instanceof ApiError) || error.status !== 409) return;
+      if (action.kind === 'upload') await afterPackageChange(queryClient, undefined, action.before);
+      if (action.kind === 'upgrade') await afterPackageChange(queryClient, action.code);
+    },
+    onSettled: () => { submitting.current = false; },
+  });
+
+  function submit(action: PluginAction) {
+    if (submitting.current) return;
+    if (!canSend()) return toast.error(t('plugin.offline'));
+    submitting.current = true;
+    actionMutation.mutate(action);
+  }
 
   const filteredPlugins = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = pluginsQuery.data ?? [];
+    const list = (pluginsQuery.data ?? []).filter((p) =>
+      p && typeof p.name === 'string' && typeof p.code === 'string' && /^[a-z0-9_]+$/.test(p.code)
+      && [p.author, p.type, p.version, p.description, p.readme].every((v) => v == null || typeof v === 'string'));
     if (!q) return list;
     return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q),
+        String(p.description || '').toLowerCase().includes(q),
     );
   }, [pluginsQuery.data, search]);
-
-  const hasConfigFields = (p: PluginItem) =>
-    p.config && !Array.isArray(p.config) && Object.keys(p.config).length > 0;
 
   return (
     <div className="space-y-6">
@@ -171,15 +144,15 @@ export default function PluginManagementPage() {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) uploadMutation.mutate(file);
+              if (file) submit({ kind: 'upload', file, before: pluginVersions(queryClient) });
               e.target.value = '';
             }}
           />
           <Button
             onClick={() => fileInputRef.current?.click()}
-            disabled={uploadMutation.isPending}
+            disabled={actionMutation.isPending}
           >
-            {uploadMutation.isPending ? (
+            {actionMutation.isPending && actionMutation.variables.kind === 'upload' ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Upload className="h-4 w-4" />
@@ -195,7 +168,11 @@ export default function PluginManagementPage() {
             <TabsTrigger value="all">{t('common.all')}</TabsTrigger>
             {(typesQuery.data ?? []).map((pt) => (
               <TabsTrigger key={pt.value} value={pt.value}>
-                {pt.label}
+                {pt.value === 'feature'
+                  ? t('plugin.types.feature')
+                  : pt.value === 'payment'
+                    ? t('plugin.types.payment')
+                    : pt.label}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -212,13 +189,24 @@ export default function PluginManagementPage() {
         </div>
       </div>
 
+      {(pluginsQuery.isError || navigation.failed) && (
+        <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
+          {t('plugin.listError')}
+          <Button variant="outline" size="sm" onClick={() => {
+            if (pluginsQuery.isError) void pluginsQuery.refetch();
+            if (navigation.failed && typeFilter !== 'all') navigation.retry();
+          }}>
+            {t('common.refresh')}
+          </Button>
+        </div>
+      )}
       {pluginsQuery.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Skeleton className="h-44 w-full" />
           <Skeleton className="h-44 w-full" />
           <Skeleton className="h-44 w-full" />
         </div>
-      ) : filteredPlugins.length === 0 ? (
+      ) : pluginsQuery.isError && !filteredPlugins.length ? null : filteredPlugins.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-14 text-muted-foreground">
             <Plug className="h-8 w-8 opacity-40" />
@@ -253,9 +241,9 @@ export default function PluginManagementPage() {
                   {plugin.is_installed && (
                     <Switch
                       checked={Boolean(plugin.is_enabled)}
-                      disabled={actionMutation.isPending}
+                      disabled={actionMutation.isPending || plugin.refreshing || plugin.upgrade_pending}
                       onCheckedChange={(checked) =>
-                        actionMutation.mutate({
+                        submit({
                           kind: checked ? 'enable' : 'disable',
                           code: plugin.code,
                         })
@@ -274,7 +262,7 @@ export default function PluginManagementPage() {
                     <Badge variant="secondary">{t('plugin.notInstalled')}</Badge>
                   )}
                   {plugin.need_upgrade && (
-                    <Badge variant="default">{t('plugin.upgradeAvailable')}</Badge>
+                    <Badge variant="default">{t(plugin.upgrade_pending ? 'plugin.upgradePending' : 'plugin.upgradeAvailable')}</Badge>
                   )}
                 </div>
 
@@ -288,9 +276,9 @@ export default function PluginManagementPage() {
                   {!plugin.is_installed ? (
                     <Button
                       size="sm"
-                      disabled={actionMutation.isPending}
+                      disabled={actionMutation.isPending || plugin.refreshing}
                       onClick={() =>
-                        actionMutation.mutate({ kind: 'install', code: plugin.code })
+                        submit({ kind: 'install', code: plugin.code })
                       }
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -298,11 +286,12 @@ export default function PluginManagementPage() {
                     </Button>
                   ) : (
                     <>
-                      {hasConfigFields(plugin) && (
+                      {hasFields(plugin.config) && (
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => void openConfigDialog(plugin)}
+                          disabled={plugin.refreshing || actionMutation.isPending || plugin.upgrade_pending}
+                          onClick={() => setDialog({ plugin, id: ++sequence.current })}
                         >
                           <Settings className="h-3.5 w-3.5" />
                           {t('plugin.configure')}
@@ -311,19 +300,20 @@ export default function PluginManagementPage() {
                       {plugin.need_upgrade && (
                         <Button
                           size="sm"
-                          disabled={actionMutation.isPending}
+                          disabled={actionMutation.isPending || plugin.refreshing}
                           onClick={() =>
-                            actionMutation.mutate({ kind: 'upgrade', code: plugin.code })
+                            submit({ kind: 'upgrade', code: plugin.code })
                           }
                         >
                           <ArrowUpCircle className="h-3.5 w-3.5" />
                           {t('plugin.upgrade')}
                         </Button>
                       )}
-                      {!plugin.is_enabled && (
+                      {!plugin.is_enabled && !plugin.upgrade_pending && (
                         <Button
                           variant="ghost"
                           size="sm"
+                          disabled={actionMutation.isPending || plugin.refreshing}
                           onClick={() => setConfirmAction({ type: 'uninstall', plugin })}
                         >
                           {t('plugin.uninstall')}
@@ -350,6 +340,7 @@ export default function PluginManagementPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive hover:text-destructive"
+                      disabled={actionMutation.isPending || plugin.refreshing}
                       onClick={() => setConfirmAction({ type: 'delete', plugin })}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -362,45 +353,13 @@ export default function PluginManagementPage() {
         </div>
       )}
 
-      {/* Plugin Config Dialog */}
-      <Dialog open={Boolean(configPlugin)} onOpenChange={(open) => !open && setConfigPlugin(null)}>
-        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{configPlugin?.name}</DialogTitle>
-            <DialogDescription>{t('plugin.configDesc')}</DialogDescription>
-          </DialogHeader>
-          {loadingConfig ? (
-            <Skeleton className="h-40 w-full" />
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveConfigMutation.mutate();
-              }}
-            >
-              <DynamicConfigFields
-                schema={configSchema}
-                values={configValues}
-                onChange={(k, v) => setConfigValues((prev) => ({ ...prev, [k]: v }))}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setConfigPlugin(null)}
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button type="submit" disabled={saveConfigMutation.isPending}>
-                  {saveConfigMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {t('common.save')}
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      {dialog && (
+        <PluginConfigDialog
+          key={dialog.id}
+          plugin={dialog.plugin}
+          onClose={() => setDialog((current) => current === dialog ? null : current)}
+        />
+      )}
 
       {/* README Dialog */}
       <Dialog open={Boolean(readmePlugin)} onOpenChange={(open) => !open && setReadmePlugin(null)}>
@@ -430,7 +389,7 @@ export default function PluginManagementPage() {
         loading={actionMutation.isPending}
         onConfirm={() =>
           confirmAction &&
-          actionMutation.mutate({
+          submit({
             kind: confirmAction.type,
             code: confirmAction.plugin.code,
           })

@@ -311,13 +311,23 @@ class ServerService
     /**
      * 处理节点负载状态汇报
      */
-    public static function processStatus(Server $node, array $status): void
+    public static function processStatus(Server $node, array $status, bool $fromMachine = false): void
     {
+        // Legacy clients may report CPU only. Partial memory data is not a new snapshot.
+        $cpu = $status['cpu'] ?? null;
+        if (!is_numeric($cpu) || $cpu < 0 || $cpu > 100) {
+            return;
+        }
+        $hasMemory = array_key_exists('mem', $status);
+        if ($hasMemory && !self::validMemory($status['mem'])) {
+            return;
+        }
+
         $nodeType = strtoupper($node->type);
         $nodeId = $node->id;
 
         $statusData = [
-            'cpu' => (float) ($status['cpu'] ?? 0),
+            'cpu' => (float) $cpu,
             'mem' => [
                 'total' => (int) ($status['mem']['total'] ?? 0),
                 'used' => (int) ($status['mem']['used'] ?? 0),
@@ -333,12 +343,37 @@ class ServerService
             'updated_at' => now()->timestamp,
             'kernel_status' => $status['kernel_status'] ?? null,
         ];
+        if ($hasMemory && !$fromMachine && !$node->machine_id) {
+            $statusData['agent_version'] = NodeVersionService::reported($status['agent_version'] ?? null);
+        }
 
         $cacheTime = max(300, (int) admin_setting('server_push_interval', 60) * 3);
         cache([
             CacheKey::get("SERVER_{$nodeType}_LOAD_STATUS", $nodeId) => $statusData,
             CacheKey::get("SERVER_{$nodeType}_LAST_LOAD_AT", $nodeId) => now()->timestamp,
         ], $cacheTime);
+    }
+
+    private static function validMemory(mixed $memory): bool
+    {
+        if (!is_array($memory)) {
+            return false;
+        }
+        foreach (['total', 'used'] as $key) {
+            $value = $memory[$key] ?? null;
+            if (!(is_int($value) && $value >= 0) && !(is_string($value) && ctype_digit($value))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Invalidate the node's own snapshot, never the parent's shared key. */
+    public static function forgetLoadStatus(int $nodeId, string ...$types): void
+    {
+        foreach (array_unique(array_map('strtoupper', $types)) as $type) {
+            Cache::forget(CacheKey::get("SERVER_{$type}_LOAD_STATUS", $nodeId));
+        }
     }
 
     /**

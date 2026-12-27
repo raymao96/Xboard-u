@@ -3,6 +3,7 @@
 namespace App\Services\Plugin;
 
 use App\Models\Plugin;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 class PluginConfigService
@@ -31,11 +32,13 @@ class PluginConfigService
         $result = [];
         foreach ($defaultConfig as $key => $item) {
             $result[$key] = [
-                'type' => $item['type'],
+                // Keep invalid keys visible so a partial form cannot overwrite the stored values.
+                'type' => $item['type'] ?? null,
                 'label' => $item['label'] ?? '',
                 'placeholder' => $item['placeholder'] ?? '',
                 'description' => $item['description'] ?? '',
-                'value' => $dbConfig[$key] ?? $item['default'],
+                'value' => $dbConfig[$key] ?? $item['default'] ?? null,
+                'required' => ($item['required'] ?? false) === true,
                 'options' => $item['options'] ?? []
             ];
         }
@@ -69,6 +72,8 @@ class PluginConfigService
                 'config' => json_encode($values),
                 'updated_at' => now()
             ]);
+        // HasPluginConfig caches the database value independently of the plugin instance.
+        Cache::forget("plugin_config_{$pluginCode}");
 
         return true;
     }
@@ -87,7 +92,7 @@ class PluginConfigService
         }
 
         $config = json_decode(File::get($configFile), true);
-        return $config['config'] ?? [];
+        return is_array($config['config'] ?? null) ? $config['config'] : [];
     }
 
     /**

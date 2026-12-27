@@ -421,6 +421,10 @@
     "deleteDesc": "確定要移除付款方式「{{name}}」嗎？移除後相關付款管道將立即失效。"
   },
   "plugin": {
+    "types": {
+      "feature": "功能",
+      "payment": "付款方式"
+    },
     "subtitle": "管理功能外掛與付款外掛的安裝、啟停、升級及參數設定",
     "upload": "上傳外掛 (.zip)",
     "uploadSuccess": "已上傳外掛",
@@ -437,9 +441,38 @@
     "configure": "設定",
     "configDesc": "修改目前外掛的執行參數",
     "uninstallTitle": "解除安裝外掛",
-    "uninstallDesc": "確定要解除安裝外掛「{{name}}」嗎？",
+    "uninstallDesc": "確定要解除安裝外掛「{{name}}」嗎？解除安裝將還原該外掛的資料庫遷移，可能永久移除業務資料，請先備份。",
     "deleteTitle": "移除外掛",
-    "deleteDesc": "確定要徹底移除外掛「{{name}}」的檔案嗎？"
+    "deleteDesc": "確定要徹底移除外掛「{{name}}」的檔案嗎？",
+    "listError": "無法載入外掛列表，請重新整理。",
+    "configError": "設定未完整載入，請重新整理後再儲存。",
+    "offline": "目前為離線狀態，恢復連線後請手動確認送出。",
+    "invalidField": "請檢查「{{field}}」的值。",
+    "create": "新增",
+    "search": "搜尋記錄",
+    "yes": "是",
+    "no": "否",
+    "emptyList": "尚無記錄",
+    "confirmRemove": "確定要移除主鍵為「{{id}}」的記錄嗎？",
+    "unknownResult": "無法確認寫入結果，已保留輸入內容。請先確認列表，再決定是否重新送出。",
+    "recordBusy": "正在儲存或重新整理此筆記錄，請稍候。",
+    "staleAfterSave": "已儲存變更，但列表尚未更新，請重新查詢。",
+    "fetchError": "無法讀取業務列表，請重新查詢。",
+    "rejected": "外掛拒絕了本次請求，請確認輸入內容與權限。",
+    "invalidRow": "主鍵無效、重複或記錄欄位不完整",
+    "notFound": "找不到該外掛頁面。",
+    "unavailable": "該外掛尚未安裝或未啟用。",
+    "conflict": "多個頁面使用了相同路徑，請檢查外掛宣告。",
+    "declaration": "無法讀取該頁面的宣告，請檢查外掛設定。",
+    "refreshing": "正在讀取最新的外掛宣告。",
+    "issue": {
+      "list": "列表 API 無法使用，已暫停載入此頁內容。",
+      "save": "儲存 API 無法使用，無法新增或編輯。",
+      "delete": "移除 API 無法使用。",
+      "id": "缺少主鍵宣告，無法編輯或移除。",
+      "form": "表單宣告無效，無法新增或編輯。"
+    },
+    "upgradePending": "升級未完成"
   },
   "themePage": {
     "subtitle": "管理用戶前台主題的切換、參數自訂與上傳",
@@ -582,7 +615,8 @@
       "offline": "離線伺服器",
       "highLoad": "高負載伺服器",
       "linkedNodes": "節點總數"
-    }
+    },
+    "noMatches": "目前篩選條件下沒有符合的伺服器"
   },
   "serverNode": {
     "pendingDns": "等待此節點在目前機器上確認支援指定 DNS 解析。",
@@ -800,7 +834,8 @@
     "outboundsHint": "支援 Xray / sing-box 原生出站 JSON 陣列。",
     "inboundTagLabel": "目前入站標籤",
     "enableMultiplex": "啟用多工傳輸 (Multiplex)",
-    "monthlyTraffic": "本月流量"
+    "monthlyTraffic": "本月流量",
+    "noMatches": "目前篩選條件下沒有符合的節點"
   },
   "plan": {
     "pageTitle": "訂閱管理",
@@ -1303,5 +1338,15 @@
     "userTicketsLoadError": "無法載入用戶聯絡單列表",
     "discardDraftTitle": "放棄未送出的回覆？",
     "discardDraftDesc": "目前聯絡單有未送出的文字或待上傳圖片，切換到「{{subject}}」將捨棄這些內容。"
+  },
+  "nodeVersion": {
+    "outdated": "未升級",
+    "unreported": "未回報",
+    "versionFailed": "暫時無法取得最新正式版",
+    "listFailed": "無法載入完整列表，請再試一次",
+    "offline": "網路已中斷，請恢復連線後再試",
+    "timeout": "版本檢查逾時，請再試一次",
+    "linkedFailed": "無法載入所屬節點",
+    "retry": "重試"
   }
 }

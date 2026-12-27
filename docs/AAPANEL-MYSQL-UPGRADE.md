@@ -97,7 +97,7 @@ location ^~ / {
 docker compose pull && docker compose up -d
 ```
 
-容器启动时会执行 `php artisan xboard:update`，无需再次运行安装命令。
+容器启动时会执行 `php artisan xboard:update`，无需再次运行安装命令。升级到 v2.5.2 时，请保留插件目录的挂载，并在日志中确认插件相关的数据库迁移已完成。需要机器和节点版本上报时，再按[升级说明](v2.4%20-%20lastest%20二次开发功能说明.md#升级到-v252)更新节点端。
 
 ```bash
 docker compose logs --tail=100 -f  # 查看日志

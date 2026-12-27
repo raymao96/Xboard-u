@@ -1,0 +1,40 @@
+{
+  "name": "工单事件标记",
+  "code": "ticket_marker",
+  "version": "1.0.0",
+  "description": "工单创建后记录编号、标记和比例，不记录工单内容。",
+  "author": "Xboard-u",
+  "type": "feature",
+  "config": {
+    "mark": {
+      "type": "string",
+      "label": "测试标记",
+      "default": "A1"
+    },
+    "active": {
+      "type": "boolean",
+      "label": "记录事件",
+      "default": true
+    },
+    "ratio": {
+      "type": "percentage",
+      "label": "比例",
+      "default": 80
+    },
+    "rules": {
+      "type": "json",
+      "label": "规则",
+      "default": {
+        "levels": [
+          1,
+          2
+        ]
+      }
+    },
+    "notes": {
+      "type": "yaml",
+      "label": "说明",
+      "default": "level: 1\n"
+    }
+  }
+}

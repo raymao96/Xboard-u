@@ -1,15 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import * as Collapsible from '@radix-ui/react-collapsible';
-import { ChevronDown, ChevronRight, X } from 'lucide-react';
-import { ADMIN_NAVIGATION, isNavGroup, type NavGroupItem } from '@/config/navigation';
+import { ChevronDown, ChevronRight, FileText, Folder, Plug, Settings, Users, X } from 'lucide-react';
+import { usePluginNavigation } from '@/plugins/PluginNavigation';
+import type { PluginMenu } from '@/plugins/registry';
+import { ADMIN_NAVIGATION, isNavGroup, type NavGroupItem, type NavLeafItem } from '@/config/navigation';
 import { getPanelSettings } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-const PROJECT_GITHUB_URL = 'https://github.com/Toto0912/Xboard-u';
+const PROJECT_GITHUB_URL = 'https://github.com/raymao96/Xboard-u';
+
+const pluginIcons = new Map([
+  ['file-text', FileText], ['folder', Folder], ['settings', Settings], ['users', Users],
+]);
+
+function PluginLink({ item, collapsed, onNavigate }: {
+  item: PluginMenu; collapsed: boolean; onNavigate?: () => void;
+}) {
+  const { current, menus } = usePluginNavigation();
+  const duplicate = menus.some((menu) => menu.title === item.title && menu.name !== item.name);
+  const label = item.label ?? (duplicate ? item.name : undefined);
+  const active = current.menu?.href === item.href;
+  const Icon = pluginIcons.get(item.icon ?? '') ?? Plug;
+  const link = (
+    <Link
+      to={item.href}
+      onClick={onNavigate}
+      aria-label={item.title}
+      title={duplicate ? item.name : item.description}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex items-center rounded-md transition-colors',
+        collapsed ? 'mx-auto h-9 w-9 justify-center' : 'gap-2.5 px-2.5 py-1.5 text-sm',
+        active
+          ? 'bg-primary text-primary-foreground font-medium shadow-xs'
+          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {!collapsed && <span className="truncate">{item.title}</span>}
+      {!collapsed && label && <span className="ml-auto max-w-[45%] truncate text-xs">{label}</span>}
+    </Link>
+  );
+  return collapsed ? (
+    <Tooltip delayDuration={150}>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{item.title} {label}</TooltipContent>
+    </Tooltip>
+  ) : link;
+}
 
 function SidebarGroup({
   group,
@@ -22,14 +64,22 @@ function SidebarGroup({
 }) {
   const { t } = useTranslation();
   const location = useLocation();
-  const hasActiveChild = group.children.some((c) => c.href === location.pathname);
+  const { menus, current } = usePluginNavigation();
+  const mobileOpen = useUiStore((s) => s.mobileSidebarOpen);
+  const children = group.children.flatMap<NavLeafItem | PluginMenu>((item) =>
+    item.id === 'plugin-management' && (!mobileOpen || onNavigate) ? [item, ...menus] : [item]);
+  const hasActiveChild = children.some((c) =>
+    'title' in c ? current.menu?.href === c.href : c.href === location.pathname);
   const [open, setOpen] = useState(true);
   const GroupIcon = group.icon;
 
   if (collapsed) {
     return (
       <div className="space-y-1 py-1">
-        {group.children.map((child) => {
+        {children.map((child) => {
+          if ('title' in child) {
+            return <PluginLink key={child.id} item={child} collapsed={collapsed} onNavigate={onNavigate} />;
+          }
           const Icon = child.icon;
           const active = location.pathname === child.href;
           return (
@@ -73,7 +123,10 @@ function SidebarGroup({
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
       </Collapsible.Trigger>
       <Collapsible.Content className="space-y-1 pl-3.5">
-        {group.children.map((child) => {
+        {children.map((child) => {
+          if ('title' in child) {
+            return <PluginLink key={child.id} item={child} collapsed={collapsed} onNavigate={onNavigate} />;
+          }
           const Icon = child.icon;
           return (
             <NavLink
@@ -110,11 +163,15 @@ function SidebarContent({
 }) {
   const { t } = useTranslation();
   const { title, version, logo } = getPanelSettings();
-  const displayVersion = version
-    ? version.startsWith('v')
-      ? version
-      : `v${version}`
-    : 'v2.5.1';
+  const normalizedVersion = version?.trim() ?? '';
+  const displayVersion = normalizedVersion
+    ? /^\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?(?:\s+\([^)]+\))?$/.test(
+        normalizedVersion,
+      )
+      ? `v${normalizedVersion}`
+      : normalizedVersion
+    : 'v2.5.2';
+  const compactVersion = displayVersion.replace(/\s+\([^)]+\)$/, '');
   const setMobileOpen = useUiStore((s) => s.setMobileSidebarOpen);
 
   return (
@@ -218,7 +275,7 @@ function SidebarContent({
                 rel="noopener noreferrer"
                 className="block truncate text-center font-mono text-[10px] transition-colors hover:text-sidebar-foreground hover:underline"
               >
-                {displayVersion}
+                {compactVersion}
               </a>
             </TooltipTrigger>
             <TooltipContent side="right">Xboard-u {displayVersion}</TooltipContent>
@@ -245,6 +302,18 @@ export function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const mobileOpen = useUiStore((s) => s.mobileSidebarOpen);
   const setMobileOpen = useUiStore((s) => s.setMobileSidebarOpen);
+
+  // The mobile drawer owns the plugin links while open. Give them back at the lg breakpoint.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [mobileOpen, setMobileOpen]);
 
   return (
     <>

@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { ApiError } from '@/lib/api';
 import type { ServerGroupItem } from '@/api/serverGroup';
 import type { ServerMachineItem } from '@/api/serverMachine';
+import { nodeEditChange, refreshNodeLists } from '@/lib/serverQueries';
 import {
   normalizeNumericIds,
   saveServerNode,
@@ -350,9 +351,9 @@ export function NodeEditorDialog({
 
   const saveMutation = useMutation({
     mutationFn: saveServerNode,
-    onSuccess: () => {
+    onSuccess: (_, saved) => {
       toast.success(t('common.saveSuccess'));
-      void queryClient.invalidateQueries({ queryKey: ['server-nodes'] });
+      void refreshNodeLists(queryClient, nodeEditChange(editing, saved));
       void queryClient.invalidateQueries({ queryKey: ['server-groups'] });
       onOpenChange(false);
     },

@@ -209,8 +209,43 @@ class TrafficBatchIngressTest extends TestCase
         $this->postJson('/api/v2/server/report', $auth + ['status' => ['cpu' => 34]])->assertOk();
         $key = CacheKey::get('SERVER_' . strtoupper($this->node->type) . '_LOAD_STATUS', $this->node->id);
         $this->assertEquals(34, cache($key)['cpu']);
+        $this->assertArrayNotHasKey('agent_version', cache($key));
         $this->assertDatabaseHas('v2_traffic_batches', ['server_id' => $this->node->id, 'raw_u' => 11, 'raw_d' => 17]);
         $this->assertDatabaseCount('v2_traffic_batch_tasks', 4);
+    }
+
+    public function test_incomplete_load_cannot_replace_or_extend_the_snapshot_or_block_accounting(): void
+    {
+        $auth = ['token' => 'test-token', 'node_id' => $this->node->id];
+        $report = '/api/v2/server/report';
+        $key = CacheKey::get('SERVER_VMESS_LOAD_STATUS', $this->node->id);
+        $full = ['cpu' => 0, 'mem' => ['total' => 0, 'used' => 0]];
+        $this->postJson($report, $auth + ['status' => ['cpu' => 0, 'mem' => null]])->assertOk();
+        $this->assertNull(cache($key));
+        $this->postJson($report, $auth + ['status' => $full + ['agent_version' => ' v2.5.0 ']])->assertOk();
+        $snapshot = cache($key);
+        $this->assertSame('v2.5.0', $snapshot['agent_version']);
+
+        $this->travel(2)->minutes();
+        foreach ([
+            ['cpu' => 20, 'mem' => null], ['cpu' => 20, 'mem' => []],
+            ['cpu' => 20, 'mem' => ['used' => 0]], ['cpu' => 20, 'mem' => ['total' => 10]],
+            ['cpu' => 20, 'mem' => ['used' => -1, 'total' => 10]],
+            ['cpu' => 'unknown'], ['kernel_status' => ['running' => true]], ['agent_version' => 'dev'],
+        ] as $partial) {
+            $this->postJson($report, $auth + ['status' => $partial])->assertOk();
+            $this->assertSame($snapshot, cache($key));
+        }
+        $this->postJson($report, $auth + ['traffic' => [1 => [12, 8]], 'status' => ['cpu' => 10, 'mem' => null]])->assertOk();
+        $this->assertDatabaseHas('v2_traffic_batches', ['server_id' => $this->node->id, 'raw_u' => 12, 'raw_d' => 8]);
+        $this->travel(181)->seconds();
+        $this->assertNull(cache($key));
+
+        $this->postJson($report, $auth + ['status' => $full])->assertOk();
+        $this->assertArrayHasKey('agent_version', cache($key));
+        $this->assertNull(cache($key)['agent_version']);
+        $this->postJson($report, $auth + ['status' => ['cpu' => 6, 'agent_version' => 'dev']])->assertOk();
+        $this->assertArrayNotHasKey('agent_version', cache($key));
     }
 
     public function test_invalid_legacy_hook_metadata_is_rejected_without_starting_accounting(): void

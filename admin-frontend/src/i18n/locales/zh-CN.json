@@ -421,6 +421,38 @@
     "deleteDesc": "确定要删除支付方式「{{name}}」吗？删除后相关支付渠道将立即失效。"
   },
   "plugin": {
+    "types": {
+      "feature": "功能",
+      "payment": "支付方式"
+    },
+    "listError": "插件列表加载失败，请重新读取。",
+    "configError": "配置未完整加载，请刷新后再保存。",
+    "offline": "当前离线。联网后请手动确认提交。",
+    "invalidField": "请检查「{{field}}」的值。",
+    "create": "新增",
+    "search": "搜索记录",
+    "yes": "是",
+    "no": "否",
+    "emptyList": "暂无记录",
+    "confirmRemove": "确定要删除主键为「{{id}}」的记录吗？",
+    "unknownResult": "未能确认写入结果，已保留输入。请先核对列表，再决定是否提交。",
+    "recordBusy": "正在保存或刷新这条记录，请稍候。",
+    "staleAfterSave": "写入已成功，列表尚未更新。请重新查询。",
+    "fetchError": "无法读取业务列表，请重新查询。",
+    "rejected": "插件拒绝了本次操作，请核对输入和权限。",
+    "invalidRow": "主键无效、重复或记录字段不完整",
+    "notFound": "未找到该插件页面。",
+    "unavailable": "该插件尚未安装或未启用。",
+    "conflict": "多个页面使用了相同的路径，请检查插件声明。",
+    "declaration": "无法读取该页面的声明，请检查插件配置。",
+    "refreshing": "正在读取最新的插件声明。",
+    "issue": {
+      "list": "列表接口不可用，已暂停该页的数据请求。",
+      "save": "保存接口不可用，无法新增或编辑。",
+      "delete": "删除接口不可用。",
+      "id": "缺少主键声明，无法编辑或删除。",
+      "form": "表单声明无效，无法新增或编辑。"
+    },
     "subtitle": "管理功能插件与支付插件的安装、启停、升级及参数配置",
     "upload": "上传插件 (.zip)",
     "uploadSuccess": "插件上传成功",
@@ -429,6 +461,7 @@
     "enabled": "已启用",
     "disabled": "已禁用",
     "notInstalled": "未安装",
+    "upgradePending": "升级未完成",
     "upgradeAvailable": "可升级",
     "noDescription": "暂无插件说明",
     "install": "安装",
@@ -437,7 +470,7 @@
     "configure": "配置",
     "configDesc": "修改当前插件的运行参数",
     "uninstallTitle": "卸载插件",
-    "uninstallDesc": "确定要卸载插件「{{name}}」吗？",
+    "uninstallDesc": "确定要卸载插件「{{name}}」吗？卸载将回滚该插件的数据库迁移，可能永久删除业务数据。请先备份。",
     "deleteTitle": "删除插件",
     "deleteDesc": "确定要彻底删除插件「{{name}}」的文件吗？"
   },
@@ -522,6 +555,16 @@
       "proxy": "代理出站 (Proxy)"
     }
   },
+  "nodeVersion": {
+    "outdated": "未升级",
+    "unreported": "未上报",
+    "versionFailed": "暂时无法获取最新正式版",
+    "listFailed": "无法加载完整列表，请重试",
+    "offline": "网络已断开，请联网后重试",
+    "timeout": "核对超时，请重试",
+    "linkedFailed": "无法加载关联节点",
+    "retry": "重试"
+  },
   "serverMachine": {
     "pageSubtitle": "用于查看服务器健康、负载与承载节点，并从运维视角快捷发起节点操作。",
     "create": "添加服务器",
@@ -557,6 +600,7 @@
     "waitingHeartbeat": "等待节点端上报心跳...",
     "searchPlaceholder": "搜索服务器名称、备注或 ID...",
     "empty": "暂无服务器记录",
+    "noMatches": "当前筛选条件下没有匹配的服务器",
     "installCommand": "一键安装命令",
     "installCommandHint": "在目标 Linux 服务器（支持 systemd 与 Alpine OpenRC）以 root 权限执行：",
     "token": "通信 Token",
@@ -662,6 +706,7 @@
     "dialogDescription": "支持 11 种代理协议、传输层定制、HY2 端口跳跃与 CDN 分离部署。",
     "searchPlaceholder": "搜索名称、地址或 ID...",
     "empty": "暂无节点",
+    "noMatches": "当前筛选条件下没有匹配的节点",
     "allProtocols": "全部协议",
     "allGroups": "全部权限组",
     "allMachines": "全部服务器",

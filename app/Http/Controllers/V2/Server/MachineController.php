@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V2\Server;
 use App\Http\Controllers\Controller;
 use App\Models\ServerMachine;
 use App\Models\ServerMachineLoadHistory;
+use App\Services\NodeVersionService;
 use App\Services\ServerService;
 use App\Services\TrafficBatchCapability;
 use Illuminate\Http\JsonResponse;
@@ -60,6 +61,7 @@ class MachineController extends Controller
         $recordedAt = now()->timestamp;
 
         $loadStatus = [
+            'agent_version' => NodeVersionService::reported($request->input('agent_version')),
             'cpu' => (float) $request->input('cpu'),
             'mem' => [
                 'total' => (int) $request->input('mem.total'),

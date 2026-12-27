@@ -421,6 +421,38 @@
     "deleteDesc": "Delete payment method \"{{name}}\"? This cannot be undone."
   },
   "plugin": {
+    "types": {
+      "feature": "Feature",
+      "payment": "Payment"
+    },
+    "listError": "Could not load plugins. Refresh the list to try again.",
+    "configError": "Configuration is incomplete. Refresh before saving.",
+    "offline": "You are offline. Confirm the action manually after reconnecting.",
+    "invalidField": "Check the value of “{{field}}”.",
+    "create": "Create",
+    "search": "Search records",
+    "yes": "Yes",
+    "no": "No",
+    "emptyList": "No records",
+    "confirmRemove": "Delete the record with key “{{id}}”?",
+    "unknownResult": "The result is unconfirmed. Your input is still here. Check the list before submitting again.",
+    "recordBusy": "Please wait for this record to finish saving and refreshing.",
+    "staleAfterSave": "The change was saved, but the list may be out of date. Refresh the list.",
+    "fetchError": "Could not load the records. Refresh to try again.",
+    "rejected": "The plugin declined this action. Check your input and permissions.",
+    "invalidRow": "Invalid or duplicate key, or incomplete record",
+    "notFound": "Plugin page not found.",
+    "unavailable": "This plugin is not installed or enabled.",
+    "conflict": "Multiple pages use the same path. Check the plugin declarations.",
+    "declaration": "Invalid page definition. Check the plugin manifest.",
+    "refreshing": "Loading the latest plugin definitions.",
+    "issue": {
+      "list": "The list endpoint is unavailable. Data requests for this page are paused.",
+      "save": "The save endpoint is unavailable. You cannot create or edit records.",
+      "delete": "The delete endpoint is unavailable.",
+      "id": "The primary key is missing. You cannot edit or delete records.",
+      "form": "The form definition is invalid. You cannot create or edit records."
+    },
     "subtitle": "Install, toggle, upgrade and configure feature and payment plugins",
     "upload": "Upload Plugin (.zip)",
     "uploadSuccess": "Plugin uploaded",
@@ -429,6 +461,7 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "notInstalled": "Not Installed",
+    "upgradePending": "Upgrade incomplete",
     "upgradeAvailable": "Upgrade Available",
     "noDescription": "No description",
     "install": "Install",
@@ -437,7 +470,7 @@
     "configure": "Configure",
     "configDesc": "Edit plugin runtime configuration",
     "uninstallTitle": "Uninstall Plugin",
-    "uninstallDesc": "Uninstall plugin \"{{name}}\"?",
+    "uninstallDesc": "Uninstall plugin \"{{name}}\"? This rolls back its database migrations and may permanently delete data. Back up the data first.",
     "deleteTitle": "Delete Plugin",
     "deleteDesc": "Permanently delete plugin \"{{name}}\" files?"
   },
@@ -522,6 +555,16 @@
       "proxy": "Proxy"
     }
   },
+  "nodeVersion": {
+    "outdated": "Not upgraded",
+    "unreported": "Not reported",
+    "versionFailed": "The latest stable release is temporarily unavailable.",
+    "listFailed": "Could not load the complete list. Please retry.",
+    "offline": "You are offline. Reconnect and try again.",
+    "timeout": "The version check timed out. Please retry.",
+    "linkedFailed": "Could not load linked nodes.",
+    "retry": "Retry"
+  },
   "serverMachine": {
     "pageSubtitle": "Monitor server health, load, and linked nodes, and quickly manage deployments.",
     "create": "Add Machine",
@@ -557,6 +600,7 @@
     "waitingHeartbeat": "Waiting for heartbeat...",
     "searchPlaceholder": "Search machine name, notes, or ID...",
     "empty": "No machines found",
+    "noMatches": "No machines match the current filters",
     "installCommand": "Install Command",
     "installCommandHint": "Run as root on the target Linux host (supports systemd & Alpine OpenRC):",
     "token": "Auth Token",
@@ -662,6 +706,7 @@
     "dialogDescription": "Supports 11 protocols, transport customization, HY2 port hopping, and CDN split.",
     "searchPlaceholder": "Search name, host, ID...",
     "empty": "No nodes found",
+    "noMatches": "No nodes match the current filters",
     "allProtocols": "All Protocols",
     "allGroups": "All Groups",
     "allMachines": "All Machines",

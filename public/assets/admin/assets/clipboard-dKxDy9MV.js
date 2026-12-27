@@ -1,1 +1,0 @@
-import{t,a1 as a}from"./index-B2TacJ59.js";async function c(o){try{return await navigator.clipboard.writeText(o),t.success(a.t("common.copied")),!0}catch{return t.error(a.t("common.copyFailed")),!1}}export{c};

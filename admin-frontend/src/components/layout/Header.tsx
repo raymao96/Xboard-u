@@ -1,3 +1,4 @@
+import { usePluginNavigation } from '@/plugins/PluginNavigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -42,6 +43,8 @@ export function Header() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const { current: plugin, failed } = usePluginNavigation();
+  const pluginTitle = failed ? undefined : plugin.page?.title ?? plugin.menu?.title;
   const currentItem = FLAT_NAV_ITEMS.find((item) => item.href === location.pathname);
 
   const handleLogout = () => {
@@ -75,16 +78,16 @@ export function Header() {
         </Button>
 
         <div className="flex items-center gap-1.5 text-sm truncate">
-          {currentItem?.groupTitleKey && (
+          {(currentItem?.groupTitleKey || pluginTitle) && (
             <>
               <span className="hidden text-muted-foreground sm:inline">
-                {t(currentItem.groupTitleKey)}
+                {t(currentItem?.groupTitleKey ?? 'nav.systemManagement')}
               </span>
               <span className="hidden text-muted-foreground sm:inline">/</span>
             </>
           )}
           <span className="font-medium truncate">
-            {currentItem ? t(currentItem.titleKey) : t('common.appName')}
+            {currentItem ? t(currentItem.titleKey) : pluginTitle ?? t('common.appName')}
           </span>
         </div>
       </div>
