@@ -40,10 +40,15 @@ class TrafficResetService
   /**
    * Perform the traffic reset for a user.
    */
-  public function performReset(User $user, string $triggerSource = TrafficResetLog::SOURCE_MANUAL, array $metadata = []): bool
+  public function performReset(
+    User $user,
+    string $triggerSource = TrafficResetLog::SOURCE_MANUAL,
+    array $metadata = [],
+    ?string $resetType = null
+  ): bool
   {
     try {
-      return DB::transaction(function () use ($user, $triggerSource, $metadata) {
+      return DB::transaction(function () use ($user, $triggerSource, $metadata, $resetType) {
         $oldUpload = $user->u ?? 0;
         $oldDownload = $user->d ?? 0;
         $oldTotal = $oldUpload + $oldDownload;
@@ -59,7 +64,7 @@ class TrafficResetService
         ]);
 
         $this->recordResetLog($user, [
-          'reset_type' => $this->getResetTypeFromPlan($user->plan),
+          'reset_type' => $resetType ?? $this->getResetTypeFromPlan($user->plan),
           'trigger_source' => $triggerSource,
           'old_upload' => $oldUpload,
           'old_download' => $oldDownload,

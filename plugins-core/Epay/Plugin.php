@@ -26,10 +26,10 @@ class Plugin extends AbstractPlugin implements PaymentAttemptInterface
     {
         return [
             'url' => [
-                'label' => '支付网关地址',
+                'label' => '付款閘道網址',
                 'type' => 'string',
                 'required' => true,
-                'description' => '请填写完整的支付网关地址，包括协议（http或https）'
+                'description' => '請填寫完整的付款閘道網址，包含協定（http 或 https）'
             ],
             'pid' => [
                 'label' => '商户ID',
@@ -44,9 +44,9 @@ class Plugin extends AbstractPlugin implements PaymentAttemptInterface
                 'description' => '请填写通信密钥'
             ],
             'type' => [
-                'label' => '支付类型',
+                'label' => '付款類型',
                 'type' => 'string',
-                'description' => '支付类型，如: alipay, wxpay, qqpay 等，可自定义'
+                'description' => '付款類型，如：alipay、wxpay、qqpay 等，可自訂'
             ],
         ];
     }

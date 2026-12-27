@@ -50,12 +50,18 @@ final class PackageFiles
         }
     }
 
-    public static function replace(string $source, string $target, bool $staticOnly = false): void
+    public static function replace(string $source, string $target, bool $staticOnly = false, ?string $backup = null): void
     {
         $root = dirname($target);
         File::ensureDirectoryExists($root);
         $stage = $root . '/.stage-' . Str::uuid();
-        $old = $root . '/.old-' . Str::uuid();
+        $old = $backup ?? $root . '/.old-' . Str::uuid();
+        if ($backup !== null) {
+            File::ensureDirectoryExists(dirname($backup));
+            if (file_exists($backup) || is_link($backup)) {
+                throw new RuntimeException('Package backup already exists');
+            }
+        }
         File::ensureDirectoryExists($stage);
         try {
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS));
@@ -85,7 +91,7 @@ final class PackageFiles
                     throw new RuntimeException('Cannot install package files');
                 }
             });
-            if (is_dir($old)) {
+            if ($backup === null && is_dir($old)) {
                 File::deleteDirectory($old);
             }
         } finally {

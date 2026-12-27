@@ -49,7 +49,7 @@ class UserController extends Controller
     // Apply filters and sorts to the query builder.
     private function applyFiltersAndSorts(Request $request, Builder|QueryBuilder $builder): void
     {
-        \App\Support\AdminListQuery::validate($request, 'id email invite_user_id telegram_id plan_id group_id banned balance commission_balance commission_rate is_admin is_staff transfer_enable u d total_used online_count speed_limit device_limit expired_at last_login_at last_reset_at next_reset_at created_at updated_at', ['invite_user.email', 'group_ids']);
+        \App\Support\AdminListQuery::validate($request, 'id email invite_user_id telegram_id plan_id group_id banned balance commission_balance commission_rate is_admin is_staff transfer_enable u d total_used online_count speed_limit device_limit expired_at last_login_at last_reset_at next_reset_at created_at updated_at', ['invite_user.email', 'group_ids', 'search', 'remarks', 'token']);
         $this->applyFilters($request, $builder);
         $this->applySorting($request, $builder);
     }
@@ -81,6 +81,24 @@ class UserController extends Controller
     // Build one filter query condition.
     private function buildFilterQuery(Builder|QueryBuilder $query, string $field, mixed $value): void
     {
+        if ($field === 'search') {
+            $keyword = trim((string) $value);
+            if ($keyword === '') {
+                return;
+            }
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $keyword);
+            $normalizedEmail = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], User::normalizeEmail($keyword));
+            $query->where(function ($subQuery) use ($keyword, $escaped, $normalizedEmail) {
+                $subQuery->where('email', 'like', "%{$normalizedEmail}%")
+                    ->orWhere('remarks', 'like', "%{$escaped}%")
+                    ->orWhere('token', 'like', "%{$escaped}%");
+                if (ctype_digit($keyword)) {
+                    $subQuery->orWhere('id', (int) $keyword);
+                }
+            });
+            return;
+        }
+
         // 处理关联查询
         if (str_contains($field, '.')) {
             if (!$query instanceof Builder) {

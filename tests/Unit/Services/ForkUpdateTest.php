@@ -30,8 +30,11 @@ class ForkUpdateTest extends TestCase
         Cache::forever(UpdateService::CACHE_VERSION, '2.3.0-xboard-u');
 
         $service = new UpdateService();
-        $this->assertSame('v2.5.1', $service->getCurrentVersion());
-        $this->assertSame('v2.5.1', $service->checkForUpdates()['current_version']);
+        $version = $service->getCurrentVersion();
+        $this->assertMatchesRegularExpression('/^v2\.5\.2(?: \([0-9a-f]{7}\))?$/', $version);
+        $this->assertSame($version, $service->checkForUpdates()['current_version']);
+        $this->assertStringNotContainsString('20261124', $version);
+        $this->assertStringNotContainsString('2.3.0-xboard-u', $version);
         Process::assertNothingRan();
     }
 }

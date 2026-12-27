@@ -87,7 +87,8 @@
       "preset6Months": "6 個月",
       "preset1Year": "1 年"
     },
-    "clear": "重設"
+    "clear": "重設",
+    "accountManage": "帳號管理"
   },
   "http": {
     "notLoggedIn": "請先登入",
@@ -125,24 +126,24 @@
   },
   "nav": {
     "dashboard": "即時概況",
-    "systemManagement": "系統管理",
-    "systemConfig": "系統設定",
+    "systemManagement": "系統環境",
+    "systemConfig": "系統管理",
     "pluginManagement": "外掛管理",
-    "themeConfig": "主題設定",
+    "themeConfig": "主題管理",
     "noticeManagement": "公告管理",
-    "paymentConfig": "付款設定",
+    "paymentConfig": "付款管理",
     "knowledgeManagement": "知識庫管理",
-    "nodeManagement": "節點管理",
+    "nodeManagement": "基礎架構",
     "machineManagement": "伺服器管理",
     "nodeManage": "節點管理",
     "permissionGroupManagement": "權限組管理",
     "routeManagement": "路由管理",
-    "subscriptionManagement": "訂閱管理",
-    "planManagement": "訂閱計劃",
+    "subscriptionManagement": "商業帳務",
+    "planManagement": "訂閱計劃管理",
     "orderManagement": "訂單管理",
     "couponManagement": "優惠券管理",
-    "giftCardManagement": "禮品卡管理",
-    "userManagement": "用戶管理",
+    "giftCardManagement": "兌換碼管理",
+    "userManagement": "帳號客服",
     "userManage": "用戶管理",
     "ticketManagement": "聯絡單管理",
     "trafficResetLogs": "流量重置記錄"
@@ -229,7 +230,7 @@
     "pausedMasters": "已暫停程序",
     "queueName": "佇列名稱",
     "queueLength": "待處理數",
-    "queueWait": "等待耗時",
+    "queueWait": "等待時間",
     "queueProcesses": "程序數",
     "scheduleTooltipTitle": "排程任務（Scheduler）",
     "scheduleTooltipDesc": "每分鐘定時執行背景維護任務（訂單逾時關閉、獎金結算、聯絡單檢查、流量重置、每日統計與到期提醒）。最近 120 秒內有心跳即顯示「執行中」。",
@@ -294,19 +295,19 @@
       "appName": "網站名稱",
       "appDesc": "網站描述",
       "appUrl": "網站網址",
-      "subscribeUrl": "訂閱位址",
-      "logo": "LOGO 位址",
-      "tosUrl": "服務條款 URL",
+      "subscribeUrl": "訂閱網域",
+      "logo": "LOGO 連結",
+      "tosUrl": "服務條款連結",
       "currency": "貨幣單位",
       "currencySymbol": "貨幣符號",
       "trialPlan": "註冊試用訂閱計劃",
-      "trialHour": "試用時長（小時）",
+      "trialHour": "試用效期（小時）",
       "forceHttps": "強制 HTTPS",
       "stopRegister": "關閉新用戶註冊",
       "ticketMustWait": "聯絡單需等待客服回覆",
-      "frontendUrlCn": "CN 前端網址",
-      "frontendUrlTw": "TW 前端網址",
-      "frontendUrlHint": "用於 TW/CN 網域分流與雙語 Email 連結，未填寫時回退至網站 URL。"
+      "frontendUrlCn": "CN 前端網域",
+      "frontendUrlTw": "TW 前端網域",
+      "frontendUrlHint": "用於 TW/CN 網域分流與雙語 Email 連結，未填寫時預設改用網站網址。"
     },
     "safe": {
       "securePathHint": "修改後台安全路徑後，需透過新路徑重新存取管理後台。",
@@ -421,6 +422,10 @@
     "deleteDesc": "確定要移除付款方式「{{name}}」嗎？移除後相關付款管道將立即失效。"
   },
   "plugin": {
+    "types": {
+      "feature": "功能",
+      "payment": "付款方式"
+    },
     "subtitle": "管理功能外掛與付款外掛的安裝、啟停、升級及參數設定",
     "upload": "上傳外掛 (.zip)",
     "uploadSuccess": "已上傳外掛",
@@ -437,9 +442,38 @@
     "configure": "設定",
     "configDesc": "修改目前外掛的執行參數",
     "uninstallTitle": "解除安裝外掛",
-    "uninstallDesc": "確定要解除安裝外掛「{{name}}」嗎？",
+    "uninstallDesc": "確定要解除安裝外掛「{{name}}」嗎？解除安裝將還原該外掛的資料庫遷移，可能永久移除業務資料，請先備份。",
     "deleteTitle": "移除外掛",
-    "deleteDesc": "確定要徹底移除外掛「{{name}}」的檔案嗎？"
+    "deleteDesc": "確定要徹底移除外掛「{{name}}」的檔案嗎？",
+    "listError": "無法載入外掛列表，請重新整理。",
+    "configError": "設定未完整載入，請重新整理後再儲存。",
+    "offline": "目前為離線狀態，恢復連線後請手動確認送出。",
+    "invalidField": "請檢查「{{field}}」的值。",
+    "create": "新增",
+    "search": "搜尋記錄",
+    "yes": "是",
+    "no": "否",
+    "emptyList": "尚無記錄",
+    "confirmRemove": "確定要移除主鍵為「{{id}}」的記錄嗎？",
+    "unknownResult": "無法確認寫入結果，已保留輸入內容。請先確認列表，再決定是否重新送出。",
+    "recordBusy": "正在儲存或重新整理此筆記錄，請稍候。",
+    "staleAfterSave": "已儲存變更，但列表尚未更新，請重新查詢。",
+    "fetchError": "無法讀取業務列表，請重新查詢。",
+    "rejected": "外掛拒絕了本次請求，請確認輸入內容與權限。",
+    "invalidRow": "主鍵無效、重複或記錄欄位不完整",
+    "notFound": "找不到該外掛頁面。",
+    "unavailable": "該外掛尚未安裝或未啟用。",
+    "conflict": "多個頁面使用了相同路徑，請檢查外掛宣告。",
+    "declaration": "無法讀取該頁面的宣告，請檢查外掛設定。",
+    "refreshing": "正在讀取最新的外掛宣告。",
+    "issue": {
+      "list": "列表 API 無法使用，已暫停載入此頁內容。",
+      "save": "儲存 API 無法使用，無法新增或編輯。",
+      "delete": "移除 API 無法使用。",
+      "id": "缺少主鍵宣告，無法編輯或移除。",
+      "form": "表單宣告無效，無法新增或編輯。"
+    },
+    "upgradePending": "升級未完成"
   },
   "themePage": {
     "subtitle": "管理用戶前台主題的切換、參數自訂與上傳",
@@ -582,7 +616,8 @@
       "offline": "離線伺服器",
       "highLoad": "高負載伺服器",
       "linkedNodes": "節點總數"
-    }
+    },
+    "noMatches": "目前篩選條件下沒有符合的伺服器"
   },
   "serverNode": {
     "pendingDns": "等待此節點在目前機器上確認支援指定 DNS 解析。",
@@ -800,7 +835,8 @@
     "outboundsHint": "支援 Xray / sing-box 原生出站 JSON 陣列。",
     "inboundTagLabel": "目前入站標籤",
     "enableMultiplex": "啟用多工傳輸 (Multiplex)",
-    "monthlyTraffic": "本月流量"
+    "monthlyTraffic": "本月流量",
+    "noMatches": "目前篩選條件下沒有符合的節點"
   },
   "plan": {
     "pageTitle": "訂閱管理",
@@ -859,8 +895,8 @@
     "deleteDescription": "確定要移除訂閱「{{name}}」嗎？"
   },
   "order": {
-    "pageSubtitle": "檢視與管理用戶訂單、手動指派訂單、收款確認與獎金狀態",
-    "create": "指派訂單",
+    "pageSubtitle": "檢視與管理用戶訂單、手動建立訂單、收款確認與獎金狀態",
+    "create": "建立訂單",
     "searchPlaceholder": "搜尋訂單編號...",
     "allTypes": "全部類型",
     "allPeriods": "全部週期",
@@ -885,13 +921,13 @@
     "cancelOrder": "取消訂單",
     "cancelOrderConfirm": "確定要取消訂單「{{tradeNo}}」嗎？",
     "setCommissionTo": "修改獎金狀態",
-    "assignTitle": "指派訂單",
+    "assignTitle": "建立訂單",
     "assignDesc": "直接為指定用戶建立一條訂單",
-    "assignSuccess": "已指派訂單",
+    "assignSuccess": "已建立訂單",
     "assignValidationError": "請填寫完整用戶 Email、訂閱、週期與金額",
     "userEmail": "用戶 Email",
-    "discountAmount": "折扣金額",
-    "balanceAmount": "餘額折抵",
+    "discountAmount": "優惠金額",
+    "balanceAmount": "餘額抵扣",
     "paidAt": "付款時間",
     "callbackNo": "回呼單號",
     "types": {
@@ -972,9 +1008,9 @@
     "deleteDescription": "確定要移除優惠券「{{name}}」嗎？"
   },
   "giftCard": {
-    "pageSubtitle": "管理禮品卡範本、兌換碼批次、兌換記錄及數據統計",
+    "pageSubtitle": "管理兌換碼範本、批次、兌換記錄及數據統計",
     "tabs": {
-      "templates": "禮品卡範本",
+      "templates": "兌換碼範本",
       "codes": "兌換碼",
       "usages": "使用記錄",
       "stats": "數據統計"
@@ -984,16 +1020,16 @@
     "enabled": "啟用",
     "createTemplate": "建立範本",
     "editTemplate": "編輯範本",
-    "templateDialogDesc": "設定禮品卡類型、獎勵內容與兌換限制條件",
+    "templateDialogDesc": "設定兌換碼類型、獎勵內容與兌換限制條件",
     "status": "狀態",
     "name": "範本名稱",
     "nameRequired": "請輸入範本名稱",
     "type": "類型",
     "rewards": "獎勵內容",
     "rewardsRequired": "請至少設定一項獎勵",
-    "emptyTemplates": "尚無禮品卡範本",
+    "emptyTemplates": "尚無兌換碼範本",
     "generateCodes": "產生兌換碼",
-    "generateDialogDesc": "選擇範本批次產生禮品卡兌換碼",
+    "generateDialogDesc": "選擇範本批次產生兌換碼",
     "generateSuccess": "已產生 {{count}} 組兌換碼",
     "generateValidationError": "請選擇範本並填寫有效產生數量",
     "selectTemplate": "選擇範本",
@@ -1034,7 +1070,7 @@
     "deleteCodeTitle": "移除兌換碼",
     "deleteCodeDesc": "確定要移除兌換碼「{{code}}」嗎？",
     "types": {
-      "1": "通用禮品卡",
+      "1": "通用兌換碼",
       "2": "訂閱計劃贈送卡",
       "3": "任務活動卡"
     },
@@ -1092,13 +1128,13 @@
     "commissionBalance": "獎金",
     "createdAt": "註冊時間",
     "empty": "尚無用戶資料",
-    "copySubUrl": "複製訂閱位址",
-    "resetSecret": "重置金鑰與 UUID",
+    "copySubUrl": "複製訂閱連結",
+    "resetSecret": "重置訂閱識別碼",
     "resetSecretDesc": "確定要重置「{{email}}」的 Token 與 UUID 嗎？重置後原訂閱連結將失效。",
-    "userOrders": "TA 的訂單",
-    "userInvites": "TA 邀請的人",
+    "userOrders": "訂單記錄",
+    "userInvites": "邀請記錄",
     "userTrafficLogs": "流量使用記錄",
-    "userTickets": "TA 的聯絡單",
+    "userTickets": "聯絡單記錄",
     "trafficLogs": {
       "title": "流量使用記錄",
       "subtitle": "#{{id}} · {{email}}",
@@ -1170,15 +1206,17 @@
       "first_day_month": "每月 1 日重置",
       "yearly": "每年重置",
       "first_day_year": "每年 1 月 1 日重置",
-      "manual": "手動重置",
-      "purchase": "購買重置"
+      "manual": "不自動重置",
+      "purchase": "付費重置"
     },
     "sources": {
       "auto": "系統自動",
       "manual": "管理員手動",
       "cron": "排程任務",
       "api": "API 呼叫",
-      "user_access": "用戶存取觸發"
+      "user_access": "用戶存取觸發",
+      "order": "訂單",
+      "gift_card": "兌換碼"
     }
   },
   "notice": {
@@ -1238,12 +1276,12 @@
       "open": "處理中",
       "closed": "已關閉"
     },
-    "allLevels": "全部優先級",
+    "allLevels": "所有緊急程度",
     "searchPlaceholder": "按用戶 Email 搜尋...",
     "sidebarSearchPlaceholder": "搜尋主題或 Email...",
     "id": "聯絡單號",
     "subject": "主題",
-    "level": "優先級",
+    "level": "緊急程度",
     "status": "狀態",
     "updatedAt": "最後更新",
     "createdAt": "建立時間",
@@ -1264,9 +1302,9 @@
     "userBalance": "餘額",
     "userTraffic": "流量",
     "levels": {
-      "0": "低優先",
-      "1": "中優先",
-      "2": "高優先"
+      "0": "不急",
+      "1": "有點急",
+      "2": "十萬火急"
     },
     "statuses": {
       "pending": "待回覆",
@@ -1281,9 +1319,9 @@
     "hiddenBadge": "已隱藏用戶",
     "hideUserTickets": "隱藏此用戶聯絡單",
     "unhideUserTickets": "取消隱藏此用戶聯絡單",
-    "viewOrders": "檢視訂單",
+    "viewOrders": "訂單記錄",
     "viewTrafficLogs": "流量記錄",
-    "userTickets": "TA 的聯絡單",
+    "userTickets": "聯絡單記錄",
     "currentTicket": "目前聯絡單",
     "userTicketsTitle": "過往聯絡單",
     "userTicketsSubtitle": "用戶 #{{id}} · {{email}}",
@@ -1303,5 +1341,15 @@
     "userTicketsLoadError": "無法載入用戶聯絡單列表",
     "discardDraftTitle": "放棄未送出的回覆？",
     "discardDraftDesc": "目前聯絡單有未送出的文字或待上傳圖片，切換到「{{subject}}」將捨棄這些內容。"
+  },
+  "nodeVersion": {
+    "outdated": "未升級",
+    "unreported": "未回報",
+    "versionFailed": "暫時無法取得最新正式版",
+    "listFailed": "無法載入完整列表，請再試一次",
+    "offline": "網路已中斷，請恢復連線後再試",
+    "timeout": "版本檢查逾時，請再試一次",
+    "linkedFailed": "無法載入所屬節點",
+    "retry": "重試"
   }
 }

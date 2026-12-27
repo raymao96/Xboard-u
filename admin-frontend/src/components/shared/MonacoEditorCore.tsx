@@ -17,6 +17,7 @@ import 'monaco-editor/editor/contrib/indentation/browser/indentation.js';
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import 'monaco-editor/language/json/monaco.contribution.js';
+import { createTokenizationSupport } from 'monaco-editor/languages/features/json/tokenization.js';
 import 'monaco-editor/language/html/monaco.contribution.js';
 import 'monaco-editor/languages/definitions/html/register.js';
 import 'monaco-editor/languages/definitions/yaml/register.js';
@@ -38,13 +39,15 @@ interface MonacoEditorCoreProps {
   height: string;
   readOnly?: boolean;
   isDark: boolean;
-  templateTools?: TemplateToolKind;
+  templateTools?: TemplateToolKind | null;
+  placeholder?: string;
+  ariaLabel?: string;
   allowEmpty?: boolean;
 }
 
 const modelMetaMap = new WeakMap<
   monaco.editor.ITextModel,
-  { toolKind?: TemplateToolKind; allowEmpty: boolean }
+  { toolKind?: TemplateToolKind | null; allowEmpty: boolean }
 >();
 
 let monacoConfigured = false;
@@ -90,6 +93,10 @@ function ensureMonacoSetup(): void {
       'editorLineNumber.foreground': '#9b9182',
     },
   });
+
+  // Generic JSON forms need highlighting without fetching the schema worker when going offline.
+  monaco.languages.register({ id: 'plugin-json' });
+  monaco.languages.setTokensProvider('plugin-json', createTokenizationSupport(false));
 
   for (const id of ['surge-conf', 'surfboard-conf', 'loon-conf']) {
     monaco.languages.register({ id });
@@ -138,6 +145,7 @@ function ensureMonacoSetup(): void {
     monaco.languages.registerDocumentFormattingEditProvider(langId, {
       provideDocumentFormattingEdits(model) {
         const meta = modelMetaMap.get(model);
+        if (meta?.toolKind === null) return [];
         const toolKind = meta?.toolKind ?? fallbackKind;
         const allowEmpty = meta?.allowEmpty ?? false;
         const val = model.getValue();
@@ -164,9 +172,11 @@ function toMonacoLang(
   lang: MonacoLanguage,
   value: string,
   allowEmpty: boolean,
+  generic: boolean,
 ): string {
   switch (lang) {
     case 'json':
+      if (generic) return 'plugin-json';
       return allowEmpty && !value.trim() ? 'plaintext' : 'json';
     case 'yaml':
       return 'yaml';
@@ -185,8 +195,9 @@ function toMonacoLang(
 
 function resolveToolKind(
   language: MonacoLanguage,
-  templateTools?: TemplateToolKind,
+  templateTools?: TemplateToolKind | null,
 ): TemplateToolKind | undefined {
+  if (templateTools === null) return undefined;
   if (templateTools) return templateTools;
   if (language === 'yaml' || language === 'conf' || language === 'surfboard' || language === 'loon') {
     return language;
@@ -197,11 +208,11 @@ function resolveToolKind(
 function updateCustomMarkers(
   model: monaco.editor.ITextModel,
   language: MonacoLanguage,
-  templateTools: TemplateToolKind | undefined,
+  templateTools: TemplateToolKind | null | undefined,
   allowEmpty: boolean,
 ): void {
   const val = model.getValue();
-  const targetLang = toMonacoLang(language, val, allowEmpty);
+  const targetLang = toMonacoLang(language, val, allowEmpty, templateTools === null);
   if (model.getLanguageId() !== targetLang) {
     monaco.editor.setModelLanguage(model, targetLang);
   }
@@ -240,6 +251,8 @@ export default function MonacoEditorCore({
   readOnly = false,
   isDark,
   templateTools,
+  placeholder,
+  ariaLabel,
   allowEmpty = false,
 }: MonacoEditorCoreProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -264,7 +277,7 @@ export default function MonacoEditorCore({
 
     const model = monaco.editor.createModel(
       value,
-      toMonacoLang(language, value, allowEmpty),
+      toMonacoLang(language, value, allowEmpty, templateTools === null),
     );
     modelRef.current = model;
     modelMetaMap.set(model, { toolKind: templateTools, allowEmpty });
@@ -273,6 +286,8 @@ export default function MonacoEditorCore({
       model,
       theme: isDark ? 'xboard-ocean-dark' : 'xboard-milk-light',
       readOnly,
+      placeholder,
+      ...(ariaLabel ? { ariaLabel } : {}),
       automaticLayout: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
@@ -297,6 +312,7 @@ export default function MonacoEditorCore({
         languageRef.current,
         next,
         allowEmptyRef.current,
+        templateToolsRef.current === null,
       );
       if (model.getLanguageId() !== targetLang) {
         monaco.editor.setModelLanguage(model, targetLang);

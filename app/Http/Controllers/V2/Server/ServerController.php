@@ -84,7 +84,7 @@ class ServerController extends Controller
 
         $status = $request->input('status');
         if (is_array($status) && !empty($status)) {
-            ServerService::processStatus($node, $status);
+            ServerService::processStatus($node, $status, $request->attributes->has('machine_info'));
         }
 
         $metrics = $request->input('metrics');

@@ -26,14 +26,16 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchServerGroups } from '@/api/serverGroup';
-import { fetchServerMachines } from '@/api/serverMachine';
+import { useServerInventory } from '@/hooks/useServerInventory';
+import { indexNodeVersions, needsUpgradeCheck } from '@/lib/nodeVersion';
+import { fullNodeOrder, refreshNodeLists } from '@/lib/serverQueries';
+import { VersionQueryError } from '@/components/server/NodeVersion';
 import {
   batchDeleteServerNodes,
   batchResetServerNodeTraffic,
   batchUpdateServerNodes,
   copyServerNode,
   dropServerNode,
-  getServerNodes,
   resetServerNodeTraffic,
   sortServerNodes,
   updateServerNode,
@@ -98,7 +100,7 @@ export default function ServerManagePage() {
   const [pageSize, setPageSize] = useState(500);
   const dragSort = useDragSort<ServerNodeItem>();
 
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [markedIds, setSelectedIds] = useState<number[]>([]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingNode, setEditingNode] = useState<ServerNodeItem | null>(null);
   const [openAdvancedOnStart, setOpenAdvancedOnStart] = useState(false);
@@ -108,6 +110,7 @@ export default function ServerManagePage() {
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
   const [batchResetOpen, setBatchResetOpen] = useState(false);
   const [batchMachineOpen, setBatchMachineOpen] = useState(false);
+  const bindingInFlight = useRef(false);
   const [groupBatch, setGroupBatch] = useState<{ action: GroupAction; nodes: ServerNodeItem[] } | null>(null);
   const [batchGroups, setBatchGroups] = useState<number[]>([]);
   const groupSubmitting = useRef(false);
@@ -118,10 +121,9 @@ export default function ServerManagePage() {
     if (paramMachine) setMachineFilter(paramMachine);
   }, [searchParams]);
 
-  const nodesQuery = useQuery({
-    queryKey: ['server-nodes'],
-    queryFn: getServerNodes,
-  });
+  const outdated = machineFilter === 'outdated';
+  const { nodesQuery, machinesQuery, machines, version, loading, error, busy, refresh } =
+    useServerInventory('nodes', outdated);
 
   const groupsQuery = useQuery({
     queryKey: ['server-groups'],
@@ -131,11 +133,6 @@ export default function ServerManagePage() {
   const routesQuery = useQuery({
     queryKey: ['server-routes'],
     queryFn: fetchServerRoutes,
-  });
-
-  const machinesQuery = useQuery({
-    queryKey: ['server-machines'],
-    queryFn: fetchServerMachines,
   });
 
   const nodes = useMemo(
@@ -150,18 +147,19 @@ export default function ServerManagePage() {
     () => (Array.isArray(routesQuery.data) ? routesQuery.data : []),
     [routesQuery.data],
   );
-  const machines = useMemo(
+  const machineList = useMemo(
     () => (Array.isArray(machinesQuery.data) ? machinesQuery.data : []),
     [machinesQuery.data],
   );
 
-  const machineNameMap = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const m of machines) {
-      map.set(m.id, m.name);
-    }
-    return map;
-  }, [machines]);
+  const sortOrder = useMemo(
+    () => fullNodeOrder(dragSort.draftItems, nodesQuery.data),
+    [dragSort.draftItems, nodesQuery.data],
+  );
+  const versions = useMemo(
+    () => indexNodeVersions(nodesQuery.data ?? [], machinesQuery.isSuccess && !machinesQuery.isFetching ? machines : new Map()),
+    [nodesQuery.data, machines, machinesQuery.isSuccess, machinesQuery.isFetching],
+  );
 
   const filteredNodes = useMemo(() => {
     const list = [...nodes];
@@ -172,10 +170,12 @@ export default function ServerManagePage() {
       if (groupFilter !== 'all' && !nodeGroupIds.includes(Number(groupFilter))) {
         return false;
       }
+      if (machineFilter === 'outdated' && !needsUpgradeCheck(versions.get(node.id), version)) return false;
       if (machineFilter === 'unbound' && node.machine_id) return false;
       if (
         machineFilter !== 'all' &&
         machineFilter !== 'unbound' &&
+        machineFilter !== 'outdated' &&
         String(node.machine_id ?? '') !== machineFilter
       ) {
         return false;
@@ -211,6 +211,8 @@ export default function ServerManagePage() {
     return filtered;
   }, [
     nodes,
+    versions,
+    version,
     search,
     protocolFilter,
     groupFilter,
@@ -234,13 +236,23 @@ export default function ServerManagePage() {
   }, [search, protocolFilter, groupFilter, machineFilter, statusFilter, sortKey, sortAsc, page, pageSize]);
 
   useEffect(() => {
-    if (nodesQuery.data) setPage((current) => Math.min(current, Math.max(1, Math.ceil(filteredNodes.length / pageSize))));
-  }, [nodesQuery.data, filteredNodes.length, pageSize]);
+    if (nodesQuery.data && !loading && !error) {
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(filteredNodes.length / pageSize))));
+    }
+  }, [nodesQuery.data, filteredNodes.length, pageSize, loading, error]);
 
+  // Submit only IDs still on this page, including when a confirmation dialog is open.
+  const visibleIds = useMemo(() => new Set(pagedNodes.map((node) => node.id)), [pagedNodes]);
+  const selectedIds = markedIds.filter((id) => visibleIds.has(id));
+  const validGroupBatch = groupBatch?.nodes.every((node) => visibleIds.has(node.id));
   useEffect(() => {
-    const visible = new Set(pagedNodes.map((node) => node.id));
-    setSelectedIds((ids) => ids.length ? ids.filter((id) => visible.has(id)) : ids);
-  }, [pagedNodes]);
+    if (loading || selectedIds.length === markedIds.length) return;
+    setSelectedIds((ids) => ids.filter((id) => visibleIds.has(id)));
+    setBatchDeleteOpen(false);
+    setBatchResetOpen(false);
+    setBatchMachineOpen(false);
+    setGroupBatch(null);
+  }, [visibleIds, selectedIds.length, markedIds.length, loading]);
 
   const toggleSort = (key: 'id' | 'online' | 'monthly_traffic') => {
     if (dragSort.isSortMode) return;
@@ -251,8 +263,7 @@ export default function ServerManagePage() {
     }
   };
 
-  const invalidateNodes = () =>
-    void queryClient.invalidateQueries({ queryKey: ['server-nodes'] });
+  const invalidateNodes = () => void refreshNodeLists(queryClient);
 
   const updateMutation = useMutation({
     mutationFn: updateServerNode,
@@ -272,10 +283,11 @@ export default function ServerManagePage() {
 
   const dropMutation = useMutation({
     mutationFn: dropServerNode,
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(t('common.deleteSuccess'));
       setDeletingNode(null);
-      invalidateNodes();
+      const bound = nodesQuery.data?.find((node) => node.id === id)?.machine_id;
+      void refreshNodeLists(queryClient, bound ? 'bindings' : 'nodes');
     },
   });
 
@@ -293,19 +305,23 @@ export default function ServerManagePage() {
     onSuccess: () => {
       toast.success(t('common.sortSaved'));
       dragSort.exitSortMode();
-      invalidateNodes();
+      void refreshNodeLists(queryClient, 'details');
     },
   });
 
   const batchUpdateMutation = useMutation({
     mutationFn: batchUpdateServerNodes,
-    onSuccess: () => {
+    onSuccess: (_, payload) => {
       toast.success(t('common.operationSuccess'));
       setSelectedIds([]);
       setBatchMachineOpen(false);
-      invalidateNodes();
+      void refreshNodeLists(queryClient, 'machine_id' in payload ? 'bindings' : 'nodes');
+    },
+    onSettled: (_data, _error, payload) => {
+      if ('machine_id' in payload) bindingInFlight.current = false;
     },
   });
+  const bindDisabled = !selectedIds.length || loading || batchUpdateMutation.isPending;
 
   const resetGroupSelection = () => {
     setGroupBatch(null);
@@ -344,11 +360,13 @@ export default function ServerManagePage() {
 
   const batchDeleteMutation = useMutation({
     mutationFn: batchDeleteServerNodes,
-    onSuccess: () => {
+    onSuccess: (_, ids) => {
       toast.success(t('common.deleteSuccess'));
       setSelectedIds([]);
       setBatchDeleteOpen(false);
-      invalidateNodes();
+      const removed = new Set(ids);
+      const bound = nodesQuery.data?.some((node) => node.machine_id && removed.has(node.id));
+      void refreshNodeLists(queryClient, bound ? 'bindings' : 'nodes');
     },
   });
 
@@ -413,12 +431,8 @@ export default function ServerManagePage() {
                 variant="default"
                 size="sm"
                 className="h-8"
-                onClick={() =>
-                  sortMutation.mutate(
-                    dragSort.draftItems.map((n, index) => ({ id: n.id, order: index + 1 })),
-                  )
-                }
-                disabled={sortMutation.isPending}
+                onClick={() => sortOrder && sortMutation.mutate(sortOrder)}
+                disabled={sortMutation.isPending || !nodesQuery.isSuccess || busy || !sortOrder}
               >
                 {sortMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {t('common.saveSort')}
@@ -488,7 +502,8 @@ export default function ServerManagePage() {
           <SelectContent>
             <SelectItem value="all">{t('serverNode.allMachines')}</SelectItem>
             <SelectItem value="unbound">{t('serverNode.unboundMachine')}</SelectItem>
-            {machines.map((m) => (
+            <SelectItem value="outdated">{t('nodeVersion.outdated')}</SelectItem>
+            {machineList.map((m) => (
               <SelectItem key={m.id} value={String(m.id)}>
                 {m.name}
               </SelectItem>
@@ -600,7 +615,7 @@ export default function ServerManagePage() {
         </DropdownMenu>
 
         <div className="ml-auto flex items-center gap-2">
-          {nodes.length > 0 && filteredNodes.length > 0 && (
+          {nodesQuery.isSuccess && !busy && !error && filteredNodes.length > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -608,7 +623,7 @@ export default function ServerManagePage() {
               onClick={() => {
                 setSelectedIds([]);
                 setSortKey('default');
-                dragSort.enterSortMode(nodes);
+                dragSort.enterSortMode(nodesQuery.data);
               }}
             >
               {t('common.editSort')}
@@ -618,11 +633,11 @@ export default function ServerManagePage() {
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            onClick={() => void nodesQuery.refetch()}
-            disabled={nodesQuery.isFetching}
+            onClick={refresh}
+            disabled={busy}
             title={t('common.refresh')}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${nodesQuery.isFetching ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
           </Button>
         </div>
           </>
@@ -631,7 +646,9 @@ export default function ServerManagePage() {
 
       {/* Main Nodes Table matching Xboard-u columns */}
       <div className="overflow-x-auto rounded-lg border bg-card/60">
-        {nodesQuery.isLoading ? (
+        {error ? (
+          <VersionQueryError reason={error} retry={refresh} />
+        ) : loading || nodesQuery.isLoading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
@@ -707,16 +724,19 @@ export default function ServerManagePage() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-2.5">
-                      <span
-                        title={meta?.label ?? node.type}
-                        className={cn(
-                          'inline-flex items-center justify-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium leading-4',
-                          meta?.idCapsuleClass ??
-                            'border-border bg-secondary text-secondary-foreground',
-                        )}
-                      >
-                        {node.id}
-                      </span>
+                      <div className="flex items-center">
+                        <Badge
+                          variant="outline"
+                          title={meta?.label ?? node.type}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-md border-2 px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums transition-all duration-200 hover:opacity-80',
+                            meta?.idCapsuleClass ?? 'border-border',
+                          )}
+                        >
+                          <Server className="size-3 shrink-0" aria-hidden="true" />
+                          <span>{node.code || node.id}</span>
+                        </Badge>
+                      </div>
                     </td>
                     <td className="px-2.5 py-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -764,10 +784,12 @@ export default function ServerManagePage() {
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="w-9 px-2.5 py-2.5">
-                  <Checkbox
-                    checked={allPagedSelected}
-                    onCheckedChange={(c) => toggleSelectAll(Boolean(c))}
-                  />
+                  <div className="flex items-center">
+                    <Checkbox
+                      checked={allPagedSelected}
+                      onCheckedChange={(c) => toggleSelectAll(Boolean(c))}
+                    />
+                  </div>
                 </th>
                 <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">
                   <button
@@ -838,7 +860,7 @@ export default function ServerManagePage() {
               {pagedNodes.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="py-12 text-center text-sm text-muted-foreground">
-                    {t('serverNode.empty')}
+                    {t(nodesQuery.data?.length ? 'serverNode.noMatches' : 'serverNode.empty')}
                   </td>
                 </tr>
               ) : (
@@ -862,30 +884,53 @@ export default function ServerManagePage() {
                   return (
                     <tr key={node.id} className="hover:bg-muted/30">
                       <td className="px-2.5 py-2.5">
-                        <Checkbox
-                          checked={selectedIds.includes(node.id)}
-                          onCheckedChange={(c) => toggleSelectOne(node.id, Boolean(c))}
-                        />
+                        <div className="flex items-center">
+                          <Checkbox
+                            checked={selectedIds.includes(node.id)}
+                            onCheckedChange={(c) => toggleSelectOne(node.id, Boolean(c))}
+                          />
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-2.5 py-2.5">
-                        <span
-                          title={meta?.label ?? node.type}
-                          className={cn(
-                            'inline-flex items-center justify-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium leading-4',
-                            meta?.idCapsuleClass ??
-                              'border-border bg-secondary text-secondary-foreground',
-                          )}
-                        >
-                          {node.id}
-                        </span>
+                        <div className="group/id flex items-center gap-1.5">
+                          <Badge
+                            variant="outline"
+                            title={meta?.label ?? node.type}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-md border-2 px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums transition-all duration-200 hover:opacity-80',
+                              meta?.idCapsuleClass ?? 'border-border',
+                            )}
+                          >
+                            <Server className="size-3 shrink-0" aria-hidden="true" />
+                            <span>{node.code || node.id}</span>
+                          </Badge>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-5 text-muted-foreground/40 opacity-0 transition-all duration-200 hover:text-muted-foreground group-hover/id:opacity-100"
+                            title={t('common.copy')}
+                            aria-label={t('common.copy')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void navigator.clipboard
+                                ?.writeText(String(node.code || node.id))
+                                .then(() => toast.success(t('common.copied')));
+                            }}
+                          >
+                            <Copy className="size-3" />
+                          </Button>
+                        </div>
                       </td>
                       <td className="px-2.5 py-2.5">
-                        <Switch
-                          checked={Boolean(node.show)}
-                          onCheckedChange={(checked) =>
-                            updateMutation.mutate({ id: node.id, show: checked ? 1 : 0 })
-                          }
-                        />
+                        <div className="flex items-center">
+                          <Switch
+                            checked={Boolean(node.show)}
+                            onCheckedChange={(checked) =>
+                              updateMutation.mutate({ id: node.id, show: checked ? 1 : 0 })
+                            }
+                          />
+                        </div>
                       </td>
                       <td className="px-2.5 py-2.5">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -918,7 +963,7 @@ export default function ServerManagePage() {
                       <td className="whitespace-nowrap px-2.5 py-2.5 text-xs">
                         {node.machine_id ? (
                           <Badge variant="outline" className="font-normal">
-                            {machineNameMap.get(node.machine_id) || `#${node.machine_id}`}
+                            {machines.get(node.machine_id)?.name || `#${node.machine_id}`}
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground">
@@ -1040,7 +1085,7 @@ export default function ServerManagePage() {
         )}
       </div>
 
-      {!dragSort.isSortMode && (
+      {!dragSort.isSortMode && !loading && !error && (
         <DataTablePagination
           total={filteredNodes.length}
           selectedCount={selectedIds.length}
@@ -1060,10 +1105,10 @@ export default function ServerManagePage() {
         allNodes={nodes}
         groups={groups}
         routes={routes}
-        machines={machines}
+        machines={machineList}
       />
 
-      {/* Batch Bind Machine Dialog */}
+      {/* Batch Group Dialog */}
       <Dialog open={groupBatch !== null} onOpenChange={(open) => {
         if (!open && !groupSubmitting.current) setGroupBatch(null);
       }}>
@@ -1094,9 +1139,9 @@ export default function ServerManagePage() {
             <Button variant="outline" disabled={groupMutation.isPending} onClick={() => setGroupBatch(null)}>
               {t('common.cancel')}
             </Button>
-            <Button disabled={!batchGroups.length || !groupBatch?.nodes.length || groupMutation.isPending}
+            <Button disabled={!batchGroups.length || !validGroupBatch || groupMutation.isPending || loading}
               onClick={() => {
-                if (!groupBatch || groupSubmitting.current) return;
+                if (!groupBatch || !validGroupBatch || groupSubmitting.current) return;
                 groupSubmitting.current = true;
                 groupMutation.mutate({ ids: groupBatch.nodes.map((node) => node.id),
                   group_action: groupBatch.action, group_ids: batchGroups });
@@ -1107,6 +1152,7 @@ export default function ServerManagePage() {
         </DialogContent>
       </Dialog>
 
+      {/* Batch Bind Machine Dialog */}
       <Dialog open={batchMachineOpen} onOpenChange={setBatchMachineOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -1116,13 +1162,13 @@ export default function ServerManagePage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <Select value={batchMachineId} onValueChange={setBatchMachineId}>
+            <Select value={batchMachineId} onValueChange={setBatchMachineId} disabled={batchUpdateMutation.isPending}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t('serverNode.unboundMachine')}</SelectItem>
-                {machines.map((m) => (
+                {machineList.map((m) => (
                   <SelectItem key={m.id} value={String(m.id)}>
                     #{m.id} {m.name}
                   </SelectItem>
@@ -1134,12 +1180,15 @@ export default function ServerManagePage() {
                 {t('common.cancel')}
               </Button>
               <Button
-                onClick={() =>
+                disabled={bindDisabled}
+                onClick={() => {
+                  if (bindDisabled || bindingInFlight.current) return;
+                  bindingInFlight.current = true;
                   batchUpdateMutation.mutate({
                     ids: selectedIds,
                     machine_id: batchMachineId === 'none' ? null : Number(batchMachineId),
-                  })
-                }
+                  });
+                }}
               >
                 {t('common.confirm')}
               </Button>
@@ -1175,7 +1224,7 @@ export default function ServerManagePage() {
         title={t('serverNode.batchDeleteTitle')}
         description={t('serverNode.batchDeleteDescription', { count: selectedIds.length })}
         loading={batchDeleteMutation.isPending}
-        onConfirm={() => batchDeleteMutation.mutate(selectedIds)}
+        onConfirm={() => { if (selectedIds.length) batchDeleteMutation.mutate(selectedIds); }}
       />
 
       <ConfirmDialog
@@ -1185,7 +1234,7 @@ export default function ServerManagePage() {
         description={t('serverNode.batchResetDescription', { count: selectedIds.length })}
         destructive={false}
         loading={batchResetMutation.isPending}
-        onConfirm={() => batchResetMutation.mutate(selectedIds)}
+        onConfirm={() => { if (selectedIds.length) batchResetMutation.mutate(selectedIds); }}
       />
     </div>
   );

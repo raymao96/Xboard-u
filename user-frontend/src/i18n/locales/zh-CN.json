@@ -156,7 +156,7 @@
     "couponApplied": "已优惠 {{amount}}",
     "orderSummary": "订单明细",
     "planPrice": "套餐价格",
-    "couponDiscount": "优惠抵扣",
+    "couponDiscount": "优惠金额",
     "totalAmount": "应付金额",
     "submitOrder": "下单购买",
     "periods": {

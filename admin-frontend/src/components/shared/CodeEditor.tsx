@@ -22,7 +22,10 @@ interface CodeEditorProps {
   height?: string;
   readOnly?: boolean;
   showJsonTools?: boolean;
-  templateTools?: TemplateToolKind;
+  /** null disables template diagnostics and formatting, including language defaults. */
+  templateTools?: TemplateToolKind | null;
+  placeholder?: string;
+  ariaLabel?: string;
   allowEmpty?: boolean;
 }
 
@@ -52,13 +55,14 @@ export function CodeEditor({
   readOnly = false,
   showJsonTools = false,
   templateTools,
+  placeholder,
+  ariaLabel,
   allowEmpty = false,
 }: CodeEditorProps) {
   const { t } = useTranslation();
   const isDark = useResolvedDark();
 
-  const effectiveTools: TemplateToolKind | undefined =
-    templateTools ?? (showJsonTools && language === 'json' ? 'json' : undefined);
+  const effectiveTools = templateTools === null ? null : templateTools ?? (showJsonTools && language === 'json' ? 'json' : undefined);
 
   const isJsonLike =
     effectiveTools === 'json' ||
@@ -164,6 +168,8 @@ export function CodeEditor({
           readOnly={readOnly}
           isDark={isDark}
           templateTools={effectiveTools}
+          placeholder={placeholder}
+          ariaLabel={ariaLabel}
           allowEmpty={allowEmpty}
         />
       </Suspense>

@@ -188,7 +188,9 @@ class OrderService
             };
 
             if ($resetRequired || (int) $eventId === 1) {
-                $this->requireTrafficReset();
+                $this->requireTrafficReset(
+                    $period === Plan::PERIOD_RESET_TRAFFIC ? TrafficResetLog::TYPE_PURCHASE : null
+                );
             }
 
             $order->status = Order::STATUS_COMPLETED;
@@ -570,9 +572,9 @@ class OrderService
         $this->user->device_limit = $deviceLimit;
     }
 
-    private function requireTrafficReset(): void
+    private function requireTrafficReset(?string $resetType = null): void
     {
-        if (!app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER)) {
+        if (!app(TrafficResetService::class)->performReset($this->user, TrafficResetLog::SOURCE_ORDER, [], $resetType)) {
             throw new \RuntimeException('流量重置失败');
         }
     }

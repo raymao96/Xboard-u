@@ -70,14 +70,20 @@ export default function TrafficResetLogsPage() {
   const logs = logsQuery.data?.data ?? [];
   const total = logsQuery.data?.pagination?.total ?? 0;
 
+  const getSourceLabel = (source: string, fallback?: string) =>
+    t(`trafficReset.sources.${source}`, { defaultValue: fallback || source });
+
+  const getTypeLabel = (type: string, fallback?: string) =>
+    t(`trafficReset.types.${type}`, { defaultValue: fallback || type });
+
   const exportCsv = () => {
     const header = ['ID', 'User ID', 'Email', 'Source', 'Reset Type', 'Cleared Traffic', 'Time'];
     const rows = logs.map((l) => [
       l.id,
       l.user_id,
       l.user_email,
-      l.trigger_source_name || l.trigger_source,
-      l.reset_type_name || l.reset_type,
+      getSourceLabel(l.trigger_source, l.trigger_source_name),
+      getTypeLabel(l.reset_type, l.reset_type_name),
       l.old_traffic?.formatted || '0 B',
       l.reset_time,
     ]);
@@ -152,6 +158,8 @@ export default function TrafficResetLogsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('trafficReset.allSources')}</SelectItem>
+            <SelectItem value="order">{t('trafficReset.sources.order')}</SelectItem>
+            <SelectItem value="gift_card">{t('trafficReset.sources.gift_card')}</SelectItem>
             <SelectItem value="auto">{t('trafficReset.sources.auto')}</SelectItem>
             <SelectItem value="manual">{t('trafficReset.sources.manual')}</SelectItem>
             <SelectItem value="cron">{t('trafficReset.sources.cron')}</SelectItem>
@@ -275,12 +283,12 @@ export default function TrafficResetLogsPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5">
                       <Badge variant="outline">
-                        {log.trigger_source_name || log.trigger_source}
+                        {getSourceLabel(log.trigger_source, log.trigger_source_name)}
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5">
                       <Badge variant="secondary">
-                        {log.reset_type_name || log.reset_type}
+                        {getTypeLabel(log.reset_type, log.reset_type_name)}
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 font-mono text-xs">

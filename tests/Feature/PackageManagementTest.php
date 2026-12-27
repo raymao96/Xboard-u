@@ -113,6 +113,15 @@ class PackageManagementTest extends TestCase
                 $this->assertTrue($manager->upload($this->archive(['Package/config.json' => json_encode($manifest)])));
                 $this->assertSame($version, json_decode(file_get_contents($path . '/config.json'), true)['version']);
             }
+            $manifest['version'] = '1.1.1';
+            \Laravel\Sanctum\Sanctum::actingAs(new \App\Models\User(['is_admin' => true]));
+            $url = '/api/v2/' . hash('crc32b', config('app.key')) . '/plugin/upload';
+            $members = ['UnrelatedDirectory/config.json' => json_encode($manifest)];
+            $this->post($url, ['file' => $this->archive($members)])
+                ->assertOk()->assertExactJson(['message' => '插件上传成功', 'data' => ['code' => $code]]);
+            $this->post($url, ['file' => $this->archive($members)])
+                ->assertStatus(400)->assertJsonMissingPath('data.code');
+
             $this->assertTrue($manager->delete($code));
             $this->assertDirectoryDoesNotExist($path);
             $this->assertTrue($manager->isCorePlugin('telegram'));

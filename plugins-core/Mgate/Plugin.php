@@ -31,7 +31,7 @@ class Plugin extends AbstractPlugin implements PaymentAttemptInterface
                 'label' => 'API地址',
                 'type' => 'string',
                 'required' => true,
-                'description' => 'MGate支付网关API地址'
+                'description' => 'MGate 付款閘道 API 網址'
             ],
             'mgate_app_id' => [
                 'label' => 'APP ID',

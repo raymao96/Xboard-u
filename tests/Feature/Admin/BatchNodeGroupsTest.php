@@ -152,7 +152,8 @@ class BatchNodeGroupsTest extends TestCase
         $this->assertFalse((bool) $node->show);
         $this->assertFalse((bool) $node->enabled);
         $this->assertEquals($machine->id, $node->machine_id);
-        $this->getJson("$base/update/check")->assertOk()->assertJsonPath('data.current_version', 'v2.5.1');
+        $updateCheck = $this->getJson("$base/update/check")->assertOk();
+        $this->assertMatchesRegularExpression('/^v2\.5\.2(?: \([0-9a-f]{7}\))?$/', (string) $updateCheck->json('data.current_version'));
     }
 
     public function test_stale_editor_cannot_undo_batch_membership_changes(): void

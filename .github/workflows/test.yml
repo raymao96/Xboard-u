@@ -26,6 +26,8 @@ jobs:
           cache: 'npm'
           cache-dependency-path: admin-frontend/package-lock.json
       - run: npm --prefix admin-frontend ci && npm --prefix admin-frontend run typecheck && npm --prefix admin-frontend run build
+      - run: npm --prefix admin-frontend run test:plugins
+      - run: npm --prefix admin-frontend run test:node-versions
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'

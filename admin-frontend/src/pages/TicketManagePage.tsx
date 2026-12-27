@@ -896,18 +896,6 @@ export default function TicketManagePage() {
                         >
                           <ReceiptText className="h-4 w-4" />
                         </Button>
-                        {detail.user && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            title={t('ticket.viewTrafficLogs')}
-                            aria-label={t('ticket.viewTrafficLogs')}
-                            onClick={() => setTrafficLogsOpen(true)}
-                          >
-                            <Activity className="h-4 w-4" />
-                          </Button>
-                        )}
                         {detail.user?.email && (
                           <Button
                             variant="ghost"
@@ -918,6 +906,18 @@ export default function TicketManagePage() {
                             onClick={() => setUserTicketsOpen(true)}
                           >
                             <History className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {detail.user && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={t('ticket.viewTrafficLogs')}
+                            aria-label={t('ticket.viewTrafficLogs')}
+                            onClick={() => setTrafficLogsOpen(true)}
+                          >
+                            <Activity className="h-4 w-4" />
                           </Button>
                         )}
                         <span className="mx-0.5 h-4 w-px bg-border" />

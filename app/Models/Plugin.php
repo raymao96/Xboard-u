@@ -43,7 +43,11 @@ class Plugin extends Model
         'updated_at',
     ];
 
+    protected $hidden = ['migration_names', 'pending_upgrade'];
+
     protected $casts = [
+        'migration_names' => 'array',
+        'pending_upgrade' => 'array',
         'is_enabled' => 'boolean',
     ];
 

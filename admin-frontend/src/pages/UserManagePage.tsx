@@ -96,7 +96,8 @@ type BulkTarget =
   | { scope: 'all' };
 
 export default function UserManagePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isChineseLocale = (i18n.resolvedLanguage ?? i18n.language).startsWith('zh');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -157,7 +158,7 @@ export default function UserManagePage() {
   const activeFilters = useMemo<UserFilterItem[]>(() => {
     const arr: UserFilterItem[] = [];
     if (search.trim()) {
-      arr.push({ id: 'email', value: search.trim() });
+      arr.push({ id: 'search', value: search.trim() });
     }
     if (userIdFilter.trim()) {
       const val = userIdFilter.startsWith('eq:') ? userIdFilter : `eq:${userIdFilter.trim()}`;
@@ -756,54 +757,87 @@ export default function UserManagePage() {
                               {t('order.assignTitle')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => u.subscribe_url && void copyText(u.subscribe_url)}
+                              onClick={() => {
+                                setResetOperationId(globalThis.crypto?.randomUUID?.());
+                                setResetTrafficTarget(u);
+                              }}
                             >
-                              <Copy className="mr-2 h-4 w-4" />
-                              {t('userManage.copySubUrl')}
+                              <RotateCcw className="mr-2 h-4 w-4" />
+                              {t('serverNode.resetTraffic')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setResetSecretTarget(u)}>
                               <KeyRound className="mr-2 h-4 w-4" />
                               {t('userManage.resetSecret')}
                             </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => u.subscribe_url && void copyText(u.subscribe_url)}
+                            >
+                              <Copy className="mr-2 h-4 w-4" />
+                              {t('userManage.copySubUrl')}
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => navigate(`/finance/order?user_id=eq:${u.id}`)}
-                            >
-                              <FileText className="mr-2 h-4 w-4" />
-                              {t('userManage.userOrders')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setSearch('');
-                                setUserIdFilter('');
-                                setAdvancedFilters([]);
-                                if (searchParams.has('email') || searchParams.has('user_id')) {
-                                  const nextParams = new URLSearchParams(searchParams);
-                                  nextParams.delete('email');
-                                  nextParams.delete('user_id');
-                                  setSearchParams(nextParams, { replace: true });
-                                }
-                                setInviteUserFilter(String(u.id));
-                                setPage(1);
-                              }}
-                            >
-                              <Users className="mr-2 h-4 w-4" />
-                              {t('userManage.userInvites')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setTrafficLogsUser(u)}>
-                              <Activity className="mr-2 h-4 w-4" />
-                              {t('userManage.userTrafficLogs')}
-                            </DropdownMenuItem>
+                            {isChineseLocale ? (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setSearch('');
+                                    setUserIdFilter('');
+                                    setAdvancedFilters([]);
+                                    if (searchParams.has('email') || searchParams.has('user_id')) {
+                                      const nextParams = new URLSearchParams(searchParams);
+                                      nextParams.delete('email');
+                                      nextParams.delete('user_id');
+                                      setSearchParams(nextParams, { replace: true });
+                                    }
+                                    setInviteUserFilter(String(u.id));
+                                    setPage(1);
+                                  }}
+                                >
+                                  <Users className="mr-2 h-4 w-4" />
+                                  {t('userManage.userInvites')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => navigate(`/finance/order?user_id=eq:${u.id}`)}
+                                >
+                                  <FileText className="mr-2 h-4 w-4" />
+                                  {t('userManage.userOrders')}
+                                </DropdownMenuItem>
+                              </>
+                            ) : (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => navigate(`/finance/order?user_id=eq:${u.id}`)}
+                                >
+                                  <FileText className="mr-2 h-4 w-4" />
+                                  {t('userManage.userOrders')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setSearch('');
+                                    setUserIdFilter('');
+                                    setAdvancedFilters([]);
+                                    if (searchParams.has('email') || searchParams.has('user_id')) {
+                                      const nextParams = new URLSearchParams(searchParams);
+                                      nextParams.delete('email');
+                                      nextParams.delete('user_id');
+                                      setSearchParams(nextParams, { replace: true });
+                                    }
+                                    setInviteUserFilter(String(u.id));
+                                    setPage(1);
+                                  }}
+                                >
+                                  <Users className="mr-2 h-4 w-4" />
+                                  {t('userManage.userInvites')}
+                                </DropdownMenuItem>
+                              </>
+                            )}
                             <DropdownMenuItem onClick={() => setUserTicketsTarget(u)}>
                               <MessageSquare className="mr-2 h-4 w-4" />
                               {t('userManage.userTickets')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => {
-                              setResetOperationId(globalThis.crypto?.randomUUID?.());
-                              setResetTrafficTarget(u);
-                            }}>
-                              <RotateCcw className="mr-2 h-4 w-4" />
-                              {t('serverNode.resetTraffic')}
+                            <DropdownMenuItem onClick={() => setTrafficLogsUser(u)}>
+                              <Activity className="mr-2 h-4 w-4" />
+                              {t('userManage.userTrafficLogs')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

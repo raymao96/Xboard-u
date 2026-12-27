@@ -4,7 +4,12 @@
 
 ## 二次开发功能
 
-v2.4 **全量开源管理端与用户端界面**，彻底移除原版闭源前端编译产物及补丁脚本。升级会运行数据库迁移，请先更新面板，再更新节点。详见 [v2.4 - lastest 二次开发功能说明](docs/v2.4%20-%20lastest%20二次开发功能说明.md)。
+[v2.5.2](docs/v2.4%20-%20lastest%20二次开发功能说明.md#v252) 新增两项管理端功能。
+
+- 在「系统管理 → 插件管理」上传、安装并启用插件后，管理端会**自动添加插件声明的菜单**。开发者可参阅[插件开发指南](docs/PLUGIN-DEVELOPMENT.md)。
+- 搭配 **xboard-node-u v2.5.2** 后，可在「服务器管理」的「状态」栏和「节点管理」的「部署方式」栏查看**机器和节点上报的版本**，并筛选「未升级」的在线机器和节点。
+
+自 v2.4 起，管理端和用户端界面均已开源。详见 [v2.4 起的功能与升级说明](docs/v2.4%20-%20lastest%20二次开发功能说明.md)。
 
 支持以往版本的全部功能，详见 [v1.0 - v2.3 二次开发功能说明](docs/v1.0%20-%20v2.3%20二次开发功能说明.md)。
   - **HY2 端口跳跃与带宽／伪装**：支持连接／服务连续端口范围、固定或随机跳跃间隔及节点端自动转发（详见 [HY2 端口跳跃](docs/HY2-PORT-HOPPING.md)），并支持 [带宽方向换算与 Masquerade 伪装](docs/HYSTERIA2.md)。
@@ -36,11 +41,13 @@ docker compose up -d
 
 ### 更新
 
-先备份数据库和配置，然后在原安装目录执行：
+备份数据库、`.env`、主题和插件目录后，在原安装目录执行以下命令。
 
 ```bash
 docker compose pull && docker compose up -d
 ```
+
+升级到 v2.5.2 时，请保留现有插件目录的挂载，并确认容器启动时已完成插件相关的数据库迁移。仅使用插件功能无需更新节点。需要版本上报时，先更新面板，再按[升级说明](docs/v2.4%20-%20lastest%20二次开发功能说明.md#升级到-v252)更新节点。
 
 旧面板镜像由 Docker 管理，Linux 默认存放在 `/var/lib/docker`（经典存储驱动）或 `/var/lib/containerd`（containerd 镜像存储）。如需清理，可在更新前用 `docker compose images -q xboard` 记下镜像 ID，确认新版运行正常后用 `docker image rm <旧镜像ID>` 删除旧镜像。
 
@@ -48,6 +55,12 @@ docker compose pull && docker compose up -d
 
 - [使用 aaPanel + Docker 部署（推荐，MySQL）](docs/AAPANEL-MYSQL-UPGRADE.md)
 - [从原版 Xboard 迁移到 xboard-u](docs/UPGRADE-XBOARD-U.md)
+
+## 插件开发
+
+插件开发者可沿用原版 Xboard 的 `admin_menus` 和 `admin_crud` 声明，配合插件接口生成列表和表单，无需重新编译管理端。参阅[原版插件接口与管理页声明](docs/PLUGIN-DEVELOPMENT.md)、[示例源码与 ZIP](docs/plugin-examples/README.md)和[双端验收记录](docs/plugin-examples/VERIFICATION.md)。
+
+请只安装可信的 PHP 插件。禁用插件会隐藏菜单并保留数据，卸载可能删除插件业务数据。
 
 ## 许可
 

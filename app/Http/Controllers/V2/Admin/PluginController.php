@@ -4,8 +4,11 @@ namespace App\Http\Controllers\V2\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plugin;
+use App\Models\PluginInstall;
 use App\Services\Plugin\PluginManager;
 use App\Services\Plugin\PluginConfigService;
+use App\Services\Plugin\PluginRouteAvailability;
+use App\Services\Plugin\UpgradeIncompleteException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
@@ -48,16 +51,16 @@ class PluginController extends Controller
     /**
      * 获取插件列表
      */
-    public function index(Request $request)
+    public function index(Request $request, PluginRouteAvailability $availability)
     {
         $type = $request->query('type');
 
+        $installing = PluginInstall::all()->keyBy('code');
         $installedPlugins = Plugin::when($type, function ($query) use ($type) {
             return $query->byType($type);
         })
             ->get()
-            ->keyBy('code')
-            ->toArray();
+            ->keyBy('code');
 
         $plugins = [];
         $seenCodes = [];
@@ -73,7 +76,9 @@ class PluginController extends Controller
                     continue;
                 }
                 $config = json_decode(File::get($configFile), true);
-                if (!$config || !isset($config['code'])) {
+                if (!is_array($config) || !is_string($config['code'] ?? null)
+                    || !preg_match('/^[a-z0-9_]+$/D', $config['code'])
+                    || !is_string($config['version'] ?? null) || !is_string($config['name'] ?? null)) {
                     continue;
                 }
                 $code = $config['code'];
@@ -84,41 +89,48 @@ class PluginController extends Controller
                 $seenCodes[$code] = true;
 
                 $pluginType = $config['type'] ?? Plugin::TYPE_FEATURE;
-                if ($type && $pluginType !== $type) {
+                if (!is_string($pluginType) || ($type && $pluginType !== $type)) {
                     continue;
                 }
 
-                $installed = isset($installedPlugins[$code]);
+                $attempt = $installing->get($code);
+                $installed = !$attempt && isset($installedPlugins[$code]);
                 $pluginConfig = $installed ? $this->configService->getConfig($code) : ($config['config'] ?? []);
                 $readmeFile = collect(['README.md', 'readme.md'])
                     ->map(fn($f) => $directory . '/' . $f)
                     ->first(fn($path) => File::exists($path));
                 $readmeContent = $readmeFile ? File::get($readmeFile) : '';
-                $needUpgrade = false;
+                $pending = $installed && $installedPlugins[$code]->pending_upgrade !== null;
+                $needUpgrade = $pending;
                 if ($installed) {
                     $installedVersion = $installedPlugins[$code]['version'] ?? null;
-                    $localVersion = $config['version'] ?? null;
+                    $localVersion = $config['version'];
                     if ($installedVersion && $localVersion && version_compare($localVersion, $installedVersion, '>')) {
                         $needUpgrade = true;
                     }
                 }
                 $isCore = $this->pluginManager->isCorePlugin($code);
+                $enabled = $installed && $installedPlugins[$code]['is_enabled'];
                 $plugins[] = [
                     'code' => $config['code'],
                     'name' => $config['name'],
                     'version' => $config['version'],
-                    'description' => $config['description'],
-                    'author' => $config['author'],
+                    'description' => is_string($config['description'] ?? null) ? $config['description'] : '',
+                    'author' => is_string($config['author'] ?? null) ? $config['author'] : '',
                     'type' => $pluginType,
                     'is_installed' => $installed,
-                    'is_enabled' => $installed ? $installedPlugins[$code]['is_enabled'] : false,
+                    'is_enabled' => $enabled,
                     'is_protected' => $isCore,
-                    'can_be_deleted' => !$isCore,
+                    'can_be_deleted' => !$isCore && (!$attempt || $attempt->canDiscard()),
                     'config' => $pluginConfig,
                     'readme' => $readmeContent,
                     'need_upgrade' => $needUpgrade,
+                    ...($pending ? ['upgrade_pending' => true] : []),
                     'admin_menus' => $config['admin_menus'] ?? null,
                     'admin_crud' => $config['admin_crud'] ?? null,
+                    'admin_crud_availability' => $enabled && is_array($config['admin_crud'] ?? null)
+                        ? $availability->forPages($directory, $config['admin_crud'])
+                        : null,
                 ];
             }
         }
@@ -194,7 +206,7 @@ class PluginController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'message' => '插件升级失败：' . $e->getMessage()
-            ], 400);
+            ], $e instanceof UpgradeIncompleteException ? 409 : 400);
         }
     }
 
@@ -228,11 +240,12 @@ class PluginController extends Controller
             'code' => 'required|string'
         ]);
 
-        $this->pluginManager->disable($request->input('code'));
-        return response()->json([
-            'message' => '插件禁用成功'
-        ]);
-
+        try {
+            $this->pluginManager->disable($request->input('code'));
+            return response()->json(['message' => '插件禁用成功']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => '插件禁用失败：' . $e->getMessage()], 400);
+        }
     }
 
     /**
@@ -267,6 +280,9 @@ class PluginController extends Controller
         ]);
 
         try {
+            if (PluginInstall::whereKey($request->input('code'))->exists()) {
+                throw new \RuntimeException('请先完成插件安装');
+            }
             $this->configService->updateConfig(
                 $request->input('code'),
                 $request->input('config')
@@ -302,14 +318,18 @@ class PluginController extends Controller
         ]);
 
         try {
-            $this->pluginManager->upload($request->file('file'));
+            $code = $this->pluginManager->uploadWithCode($request->file('file'));
+            if ($code === null) {
+                throw new \RuntimeException('插件升级失败');
+            }
             return response()->json([
-                'message' => '插件上传成功'
+                'message' => '插件上传成功',
+                'data' => ['code' => $code],
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'message' => '插件上传失败：' . $e->getMessage()
-            ], 400);
+            ], $e instanceof UpgradeIncompleteException ? 409 : 400);
         }
     }
 
