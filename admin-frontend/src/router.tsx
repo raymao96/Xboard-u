@@ -8,6 +8,7 @@ const SignInPage = lazy(() => import('@/pages/SignInPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const SystemConfigPage = lazy(() => import('@/pages/SystemConfigPage'));
 const PaymentConfigPage = lazy(() => import('@/pages/PaymentConfigPage'));
+const PluginPage = lazy(() => import('@/pages/PluginPage'));
 const PluginManagementPage = lazy(() => import('@/pages/PluginManagementPage'));
 const ThemeConfigPage = lazy(() => import('@/pages/ThemeConfigPage'));
 const ServerGroupPage = lazy(() => import('@/pages/ServerGroupPage'));
@@ -98,7 +99,10 @@ export const router = createHashRouter([
         <AdminLayout />
       </AuthGuard>
     ),
-    children: protectedChildren,
+    children: [
+      ...protectedChildren,
+      { path: 'plugins/:pluginCode/*', caseSensitive: true, element: withSuspense(<PluginPage />) },
+    ],
   },
   {
     path: '*',

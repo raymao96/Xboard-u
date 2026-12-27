@@ -84,6 +84,13 @@ RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache/data storage/f
     && mkdir -p /data \
     && chown redis:redis /data
 
+ARG APP_VERSION=v2.5.2
+ARG APP_COMMIT=
+RUN APP_VERSION="$APP_VERSION" APP_COMMIT="$APP_COMMIT" php -r \
+    '$meta = ["version" => trim((string) getenv("APP_VERSION")), "commit" => trim((string) getenv("APP_COMMIT"))]; file_put_contents("/www/.build-meta.json", json_encode($meta, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");' \
+    && chown www:www /www/.build-meta.json \
+    && chmod 644 /www/.build-meta.json
+
 ENV ENABLE_WEB=true \
     ENABLE_HORIZON=true \
     ENABLE_REDIS=true \

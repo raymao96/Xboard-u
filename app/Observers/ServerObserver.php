@@ -40,6 +40,13 @@ class ServerObserver
         $machineChanged = $server->wasChanged(['machine_id', 'enabled']);
         $machineId = $server->machine_id;
         $oldMachineId = $before->machine_id;
+        if ((int) $machineId !== (int) $oldMachineId
+            || (int) $server->parent_id !== (int) $before->parent_id
+            || $server->type !== $before->type) {
+            $oldType = $before->type;
+            $newType = $server->type;
+            $this->afterCommit($server, fn () => ServerService::forgetLoadStatus($nodeId, $oldType, $newType));
+        }
 
         $resetDns = $server->wasChanged('machine_id')
             || ($server->wasChanged(['type', 'protocol_settings', 'cdn_settings'])

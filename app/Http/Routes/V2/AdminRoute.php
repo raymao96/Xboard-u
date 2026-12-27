@@ -102,6 +102,7 @@ class AdminRoute
                 'prefix' => 'server/machine'
             ], function ($router) {
                 $router->get('/fetch', [MachineController::class, 'fetch']);
+                $router->get('/latestNodeVersion', [MachineController::class, 'latestNodeVersion']);
                 $router->post('/save', [MachineController::class, 'save']);
                 $router->post('/drop', [MachineController::class, 'drop']);
                 $router->post('/resetToken', [MachineController::class, 'resetToken']);

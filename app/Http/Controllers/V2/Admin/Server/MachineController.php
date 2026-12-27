@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Server;
 use App\Models\ServerMachine;
 use App\Models\ServerMachineLoadHistory;
-use App\Services\NodeSyncService;
 use App\Services\MachineInstallCommand;
+use App\Services\NodeSyncService;
+use App\Services\NodeVersionService;
+use App\Services\ServerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +38,14 @@ class MachineController extends Controller
             });
 
         return $this->success($machines);
+    }
+
+    public function latestNodeVersion(NodeVersionService $versions)
+    {
+        $version = $versions->latestStable();
+        return $version === null
+            ? $this->fail([503, '暂时无法获取最新正式版'])
+            : $this->success(['version' => $version]);
     }
 
     /**
@@ -140,8 +150,15 @@ class MachineController extends Controller
         $machineId = $machine->id;
 
         DB::transaction(function () use ($machine, $machineId) {
+            // Bulk updates bypass ServerObserver. Retain only the keys we must invalidate.
+            $nodes = Server::where('machine_id', $machineId)->lockForUpdate()->pluck('type', 'id');
             Server::where('machine_id', $machineId)->update(['machine_id' => null]);
             $machine->delete();
+            DB::afterCommit(function () use ($nodes) {
+                foreach ($nodes as $id => $type) {
+                    ServerService::forgetLoadStatus($id, $type);
+                }
+            });
             NodeSyncService::notifyMachineCredentialsChanged($machineId);
         });
 

@@ -1,3 +1,4 @@
+import { usePluginNavigation } from '@/plugins/PluginNavigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -19,7 +20,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
@@ -35,14 +35,29 @@ export function Header() {
   const accountQuery = useQuery({
     queryKey: ['admin-account-info', token],
     queryFn: async () => {
-      const res = await apiRequest<{ email?: string }>('/user/info', { silentError: true });
+      const res = await apiRequest<{ id?: number; email?: string }>('/user/info', { silentError: true });
       return res.data;
     },
     enabled: Boolean(token),
     staleTime: 5 * 60 * 1000,
   });
 
+  const { current: plugin, failed } = usePluginNavigation();
+  const pluginTitle = failed ? undefined : plugin.page?.title ?? plugin.menu?.title;
   const currentItem = FLAT_NAV_ITEMS.find((item) => item.href === location.pathname);
+
+  const myEmail = accountQuery.data?.email;
+  const myUserId = accountQuery.data?.id;
+  const myAccountUrl = myEmail
+    ? `/user/manage?email=${encodeURIComponent(myEmail)}`
+    : myUserId
+      ? `/user/manage?user_id=${encodeURIComponent(String(myUserId))}`
+      : null;
+
+  const handleOpenMyAccount = () => {
+    if (!myAccountUrl) return;
+    void navigate(myAccountUrl);
+  };
 
   const handleLogout = () => {
     logout();
@@ -75,16 +90,16 @@ export function Header() {
         </Button>
 
         <div className="flex items-center gap-1.5 text-sm truncate">
-          {currentItem?.groupTitleKey && (
+          {(currentItem?.groupTitleKey || pluginTitle) && (
             <>
               <span className="hidden text-muted-foreground sm:inline">
-                {t(currentItem.groupTitleKey)}
+                {t(currentItem?.groupTitleKey ?? 'nav.systemManagement')}
               </span>
               <span className="hidden text-muted-foreground sm:inline">/</span>
             </>
           )}
           <span className="font-medium truncate">
-            {currentItem ? t(currentItem.titleKey) : t('common.appName')}
+            {currentItem ? t(currentItem.titleKey) : pluginTitle ?? t('common.appName')}
           </span>
         </div>
       </div>
@@ -111,15 +126,25 @@ export function Header() {
               <User className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="min-w-[200px] w-max max-w-[calc(100vw-24px)] p-1.5">
             <div
-              className="max-w-[240px] truncate px-2.5 py-1.5 text-xs font-medium text-foreground"
-              title={accountQuery.data?.email || undefined}
+              className="border-b border-border/60 px-2.5 py-2 text-xs font-medium text-foreground break-all sm:whitespace-nowrap"
+              title={myEmail || undefined}
             >
-              {accountQuery.data?.email || '—'}
+              {myEmail || '—'}
             </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onClick={handleOpenMyAccount}
+              disabled={!myAccountUrl}
+              className="mt-1 cursor-pointer px-2.5 py-2"
+            >
+              <User className="h-3.5 w-3.5" />
+              <span>{t('common.accountManage')}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="mt-1 cursor-pointer rounded-md bg-destructive/10 px-2.5 py-2 text-destructive focus:bg-destructive/15 focus:text-destructive"
+            >
               <LogOut className="h-3.5 w-3.5" />
               <span>{t('common.signOut')}</span>
             </DropdownMenuItem>

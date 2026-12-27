@@ -42,7 +42,7 @@ class PaymentController extends Controller
             $paymentService = new PaymentService($request->input('payment'), $request->input('id'));
             return $this->success(collect($paymentService->form()));
         } catch (\Exception $e) {
-            return $this->fail([400, '支付方式不存在或未启用']);
+            return $this->fail([400, '付款方式不存在或未啟用']);
         }
     }
 
@@ -50,7 +50,7 @@ class PaymentController extends Controller
     {
         $payment = Payment::find($request->input('id'));
         if (!$payment)
-            return $this->fail([400202, '支付方式不存在']);
+            return $this->fail([400202, '付款方式不存在']);
         $payment->enable = !$payment->enable;
         if (!$payment->save())
             return $this->fail([500, '保存失败']);
@@ -81,7 +81,7 @@ class PaymentController extends Controller
         if ($request->input('id')) {
             $payment = Payment::find($request->input('id'));
             if (!$payment)
-                return $this->fail([400202, '支付方式不存在']);
+                return $this->fail([400202, '付款方式不存在']);
             try {
                 $payment->update($params);
             } catch (\Exception $e) {
@@ -101,7 +101,7 @@ class PaymentController extends Controller
     {
         $payment = Payment::find($request->input('id'));
         if (!$payment)
-            return $this->fail([400202, '支付方式不存在']);
+            return $this->fail([400202, '付款方式不存在']);
         return $this->success($payment->delete());
     }
 

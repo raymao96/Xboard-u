@@ -6,8 +6,6 @@ import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
   Clock,
   DollarSign,
   HardDrive,
@@ -43,7 +41,6 @@ import {
 import { formatBytes, formatCurrency, formatPercent, formatTimestamp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DateRangePicker } from '@/components/shared/DateTimePicker';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -174,20 +171,19 @@ function getQueueMeta(rawName: string, t: TFunction) {
 }
 
 function GrowthPill({ value }: { value: number }) {
-  const positive = value > 0;
-  const negative = value < 0;
+  const num = Number.isFinite(value) ? value : 0;
+  const positive = num > 0;
+  const negative = num < 0;
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-medium tabular-nums',
-        positive && 'text-foreground',
-        negative && 'text-muted-foreground',
+        'inline-flex shrink-0 items-center whitespace-nowrap text-xs font-medium tabular-nums',
+        positive && 'text-emerald-600 dark:text-emerald-400',
+        negative && 'text-rose-600 dark:text-rose-400',
         !positive && !negative && 'text-muted-foreground',
       )}
     >
-      {positive && <ArrowUpRight className="h-3.5 w-3.5" />}
-      {negative && <ArrowDownRight className="h-3.5 w-3.5" />}
-      {formatPercent(value)}
+      {formatPercent(num)}
     </span>
   );
 }
@@ -392,20 +388,27 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {sysStatus && (
-            <>
+            <div className="inline-flex h-8 items-center overflow-hidden rounded-md border border-input bg-card text-xs shadow-xs">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span tabIndex={0} className="inline-flex cursor-help rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <Badge variant={sysStatus.schedule ? 'success' : 'destructive'} className="gap-1.5">
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          sysStatus.schedule ? 'bg-foreground' : 'bg-muted-foreground/40',
-                        )}
-                      />
-                      {t('dashboard.schedule')}:{' '}
-                      {sysStatus.schedule ? t('dashboard.running') : t('dashboard.stopped')}
-                    </Badge>
+                  <span
+                    tabIndex={0}
+                    aria-label={`${t('dashboard.schedule')}: ${sysStatus.schedule ? t('dashboard.running') : t('dashboard.stopped')}`}
+                    className={cn(
+                      'inline-flex h-full cursor-help items-center gap-1.5 px-2.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                      sysStatus.schedule
+                        ? 'text-foreground'
+                        : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-1.5 w-1.5 shrink-0 rounded-full',
+                        sysStatus.schedule ? 'bg-emerald-500' : 'bg-rose-500',
+                      )}
+                    />
+                    <span>{t('dashboard.schedule')}</span>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent
@@ -413,23 +416,47 @@ export default function DashboardPage() {
                   align="end"
                   className="max-w-xs space-y-1 border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md"
                 >
-                  <div className="font-semibold text-foreground">{t('dashboard.scheduleTooltipTitle')}</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold text-foreground">
+                      {t('dashboard.scheduleTooltipTitle')}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 font-medium',
+                        sysStatus.schedule
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400',
+                      )}
+                    >
+                      {sysStatus.schedule ? t('dashboard.running') : t('dashboard.stopped')}
+                    </span>
+                  </div>
                   <p className="text-muted-foreground">{t('dashboard.scheduleTooltipDesc')}</p>
                 </TooltipContent>
               </Tooltip>
 
+              <div className="h-4 w-px bg-border" aria-hidden="true" />
+
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span tabIndex={0} className="inline-flex cursor-help rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <Badge variant={sysStatus.horizon ? 'success' : 'destructive'} className="gap-1.5">
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          sysStatus.horizon ? 'bg-foreground' : 'bg-muted-foreground/40',
-                        )}
-                      />
-                      Horizon: {sysStatus.horizon ? t('dashboard.running') : t('dashboard.stopped')}
-                    </Badge>
+                  <span
+                    tabIndex={0}
+                    aria-label={`Horizon: ${sysStatus.horizon ? t('dashboard.running') : t('dashboard.stopped')}`}
+                    className={cn(
+                      'inline-flex h-full cursor-help items-center gap-1.5 px-2.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                      sysStatus.horizon
+                        ? 'text-foreground'
+                        : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-1.5 w-1.5 shrink-0 rounded-full',
+                        sysStatus.horizon ? 'bg-emerald-500' : 'bg-rose-500',
+                      )}
+                    />
+                    <span>Horizon</span>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent
@@ -437,11 +464,25 @@ export default function DashboardPage() {
                   align="end"
                   className="max-w-xs space-y-1 border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md"
                 >
-                  <div className="font-semibold text-foreground">{t('dashboard.horizonTooltipTitle')}</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold text-foreground">
+                      {t('dashboard.horizonTooltipTitle')}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 font-medium',
+                        sysStatus.horizon
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400',
+                      )}
+                    >
+                      {sysStatus.horizon ? t('dashboard.running') : t('dashboard.stopped')}
+                    </span>
+                  </div>
                   <p className="text-muted-foreground">{t('dashboard.horizonTooltipDesc')}</p>
                 </TooltipContent>
               </Tooltip>
-            </>
+            </div>
           )}
           <Button
             variant="outline"
@@ -469,7 +510,7 @@ export default function DashboardPage() {
               <Skeleton className="h-8 w-32" />
             ) : (
               <>
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
                   <div className="text-2xl font-bold">
                     {formatCurrency(stats?.currentMonthIncome, symbol)}
                   </div>
@@ -495,7 +536,7 @@ export default function DashboardPage() {
               <Skeleton className="h-8 w-32" />
             ) : (
               <>
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
                   <div className="text-2xl font-bold">
                     {formatCurrency(stats?.todayIncome, symbol)}
                   </div>
@@ -522,7 +563,7 @@ export default function DashboardPage() {
               <Skeleton className="h-8 w-24" />
             ) : (
               <>
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
                   <div className="text-2xl font-bold">
                     {(stats?.currentMonthNewUsers ?? 0).toLocaleString()}
                   </div>
@@ -824,18 +865,24 @@ export default function DashboardPage() {
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-left text-xs">
                 <thead className="border-b bg-muted/40 text-muted-foreground">
-                  <tr>
+                  <tr className="divide-x divide-border">
                     <th className="px-3 py-2 font-medium">{t('dashboard.queueName')}</th>
-                    <th className="px-3 py-2 font-medium">{t('dashboard.queueLength')}</th>
-                    <th className="px-3 py-2 font-medium">{t('dashboard.queueWait')}</th>
-                    <th className="px-3 py-2 font-medium">{t('dashboard.queueProcesses')}</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-center font-medium">
+                      {t('dashboard.queueProcesses')}
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-2 text-center font-medium">
+                      {t('dashboard.queueLength')}
+                    </th>
+                    <th className="whitespace-nowrap px-3 py-2 text-center font-medium">
+                      {t('dashboard.queueWait')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {workload.map((q) => {
                     const meta = getQueueMeta(q.name, t);
                     return (
-                      <tr key={q.name}>
+                      <tr key={q.name} className="divide-x divide-border">
                         <td className="px-3 py-2">
                           <div className="flex flex-col gap-0.5">
                             {meta.details.length > 0 ? (
@@ -877,9 +924,15 @@ export default function DashboardPage() {
                             )}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2">{q.length}</td>
-                        <td className="whitespace-nowrap px-3 py-2">{q.wait}s</td>
-                        <td className="whitespace-nowrap px-3 py-2">{q.processes}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">
+                          {q.processes}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">
+                          {q.length}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">
+                          {q.wait}s
+                        </td>
                       </tr>
                     );
                   })}

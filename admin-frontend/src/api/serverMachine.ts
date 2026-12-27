@@ -1,6 +1,7 @@
-import { adminApiRequest } from '@/lib/api';
+import { adminApiRequest, type RequestOptions } from '@/lib/api';
 
 export interface MachineLoadStatus {
+  agent_version?: string | null;
   cpu: number;
   mem: { total: number; used: number };
   swap?: { total: number; used: number };
@@ -49,8 +50,17 @@ export interface MachineLoadHistoryItem {
   recorded_at: number;
 }
 
-export async function fetchServerMachines(): Promise<ServerMachineItem[]> {
-  const res = await adminApiRequest<ServerMachineItem[]>('/server/machine/fetch');
+export async function latestNodeVersion(signal: AbortSignal): Promise<string> {
+  const res = await adminApiRequest<{ version: string }>('/server/machine/latestNodeVersion', {
+    signal,
+    silentError: true,
+  });
+  if (!res.data?.version) throw new Error('Missing release version');
+  return res.data.version;
+}
+
+export async function fetchServerMachines(options?: Pick<RequestOptions, 'signal' | 'silentError'>): Promise<ServerMachineItem[]> {
+  const res = await adminApiRequest<ServerMachineItem[]>('/server/machine/fetch', options);
   return Array.isArray(res.data) ? res.data : [];
 }
 
@@ -97,9 +107,11 @@ export async function getMachineInstallCommand(id: number): Promise<{ command: s
   return res.data;
 }
 
-export async function getMachineNodes(machine_id: number): Promise<MachineNodeItem[]> {
+export async function getMachineNodes(machine_id: number, signal?: AbortSignal): Promise<MachineNodeItem[]> {
   const res = await adminApiRequest<MachineNodeItem[]>('/server/machine/nodes', {
     params: { machine_id },
+    signal,
+    silentError: true,
   });
   return Array.isArray(res.data) ? res.data : [];
 }

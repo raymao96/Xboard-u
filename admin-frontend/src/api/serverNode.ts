@@ -1,4 +1,4 @@
-import { adminApiRequest } from '@/lib/api';
+import { adminApiRequest, type RequestOptions } from '@/lib/api';
 
 export type ServerProtocolType =
   | 'vless'
@@ -77,7 +77,7 @@ export interface ServerNodeItem {
   available_status?: number;
   last_check_at?: number | null;
   last_push_at?: number | null;
-  load_status?: Record<string, unknown> | null;
+  load_status?: (Record<string, unknown> & { agent_version?: string | null }) | null;
   protocol_settings: Record<string, unknown>;
   cert_config?: CertConfig | null;
   custom_outbounds?: Array<Record<string, unknown>> | null;
@@ -107,8 +107,8 @@ export function normalizeNumericIds(ids: unknown): number[] {
   return result;
 }
 
-export async function getServerNodes(): Promise<ServerNodeItem[]> {
-  const res = await adminApiRequest<ServerNodeItem[]>('/server/manage/getNodes');
+export async function getServerNodes(options?: Pick<RequestOptions, 'signal' | 'silentError'>): Promise<ServerNodeItem[]> {
+  const res = await adminApiRequest<ServerNodeItem[]>('/server/manage/getNodes', options);
   const rows = Array.isArray(res.data) ? res.data : [];
   return rows.map((node) => ({
     ...node,

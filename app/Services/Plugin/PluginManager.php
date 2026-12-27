@@ -3,14 +3,19 @@
 namespace App\Services\Plugin;
 
 use App\Models\Plugin;
+use App\Models\PluginInstall;
 use App\Support\PackageFiles;
+use Closure;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laravel\Octane\Contracts\Client;
+use RuntimeException;
 
 class PluginManager
 {
@@ -99,7 +104,6 @@ class PluginManager
             $pluginFile = $this->getPluginPath($pluginCode) . '/Plugin.php';
             if (!File::exists($pluginFile)) {
                 Log::warning("Plugin class file not found: {$pluginFile}");
-                Plugin::query()->where('code', $pluginCode)->delete();
                 return null;
             }
             require_once $pluginFile;
@@ -179,70 +183,141 @@ class PluginManager
         }
     }
 
+    /** The parent owns this lock until the CLI worker and local runtime switch finish. */
+    private function change(string $code, string $action, Closure $operation): bool
+    {
+        $lock = Cache::lock('plugin:lifecycle:' . $this->directoryName($code), 120);
+        if (!$lock->get()) {
+            throw new RuntimeException('插件正在处理其他操作，请稍后重试');
+        }
+        try {
+            $attempt = PluginInstall::find($code);
+            if ($attempt && !$attempt->allows($action)) {
+                throw new RuntimeException('插件安装未完成，请先继续安装');
+            }
+            if (!in_array($action, ['upload', 'update'], true)
+                && Plugin::where('code', $code)->whereNotNull('pending_upgrade')->exists()) {
+                throw new RuntimeException('插件升级未完成，请先继续升级');
+            }
+            return $operation($attempt);
+        } finally {
+            $lock->release();
+        }
+    }
+
     /**
-     * 安装插件
+     * Installations are visible only after the worker committed and the local
+     * runtime accepted the reload. Retrying that last step must not call install() twice.
      */
     public function install(string $pluginCode): bool
     {
-        $configFile = $this->getPluginPath($pluginCode) . '/config.json';
+        return $this->change($pluginCode, 'install', function (?PluginInstall $attempt) use ($pluginCode) {
+            $path = $this->getPluginPath($pluginCode);
+            $config = $this->installConfig($pluginCode);
+            $attempt ??= new PluginInstall(['code' => $pluginCode]);
+            $registered = Plugin::where('code', $pluginCode)->first();
+            if ($registered && (!$attempt->exists || $attempt->ticket !== null)) {
+                throw new RuntimeException('Plugin already installed');
+            }
 
+            $hash = PluginRuntime::fingerprint($path);
+            if (!$registered) {
+                $this->migrations($pluginCode)->validateInstallation($path, $attempt);
+                $attempt->package_hash = $hash;
+                $attempt->ticket = (string) Str::uuid();
+                $attempt->saveOrFail();
+                $this->runInstaller($attempt, $config);
+                $registered = Plugin::where('code', $pluginCode)->first();
+                $attempt->refresh();
+            }
+
+            if (!$registered || $registered->is_enabled || $registered->version !== $config['version']
+                || $attempt->ticket !== null || $attempt->package_hash !== $hash) {
+                throw new RuntimeException('无法确认插件安装结果，请核对插件文件和面板日志');
+            }
+            try {
+                PluginRuntime::reload($path);
+            } catch (\Throwable $e) {
+                report($e);
+                throw new RuntimeException('初始化已完成，重载失败。请检查服务后再次点击安装，无需重复初始化', 0, $e);
+            }
+            Cache::forget("plugin_config_{$pluginCode}");
+            $attempt->delete();
+
+            return true;
+        });
+    }
+
+    private function installConfig(string $code): array
+    {
+        $configFile = $this->getPluginPath($code) . '/config.json';
         if (!File::exists($configFile)) {
-            throw new \Exception('Plugin config file not found');
+            throw new RuntimeException('Plugin config file not found');
         }
-
         $config = json_decode(File::get($configFile), true);
-        if (!$this->validateConfig($config)) {
-            throw new \Exception('Invalid plugin config');
+        if (!is_array($config) || !$this->validateConfig($config) || $config['code'] !== $code) {
+            throw new RuntimeException('Invalid plugin config');
         }
-
-        // 检查插件是否已安装
-        if (Plugin::where('code', $pluginCode)->exists()) {
-            throw new \Exception('Plugin already installed');
-        }
-
-        // 检查依赖
         if (!$this->checkDependencies($config['require'] ?? [])) {
-            throw new \Exception('Dependencies not satisfied');
+            throw new RuntimeException('Dependencies not satisfied');
         }
 
-        // 运行数据库迁移
-        $this->runMigrations(pluginCode: $pluginCode);
+        return $config;
+    }
 
-        DB::beginTransaction();
-        try {
-            // 提取配置默认值
-            $defaultValues = $this->extractDefaultConfig($config);
+    protected function runInstaller(PluginInstall $attempt, array $config): void
+    {
+        // Keep the panel's own initial CLI setup independent of a second PHP
+        // process: the setup command may still be configuring its connection.
+        if (PHP_SAPI === 'cli' && !app()->bound(Client::class) && $this->isCorePlugin($attempt->code)
+            && !class_exists($this->getPluginNamespace($attempt->code) . '\\Plugin', false)) {
+            $this->commitInstall($attempt, $config);
+            return;
+        }
+        if (!PluginRuntime::execute(PluginRuntime::php(), 'plugin:apply-install', $attempt->code, $attempt->ticket)) {
+            throw new RuntimeException('插件安装未完成，请检查面板日志后重试安装。已执行的迁移将保留');
+        }
+    }
 
-            // 创建插件实例
-            $plugin = $this->loadPlugin($pluginCode);
+    /** Only the short-lived CLI process executes a user package's PHP during installation. */
+    public function applyInstall(string $code, string $ticket): void
+    {
+        $attempt = PluginInstall::findOrFail($code);
+        if (PHP_SAPI !== 'cli' || $attempt->ticket !== $ticket || Plugin::where('code', $code)->exists()
+            || $attempt->package_hash !== PluginRuntime::fingerprint($this->getPluginPath($code))
+            || class_exists($this->getPluginNamespace($code) . '\\Plugin', false)) {
+            throw new RuntimeException('插件安装任务已失效或未在独立进程中运行');
+        }
+        $this->commitInstall($attempt, $this->installConfig($code));
+    }
 
-            // 注册到数据库
+    protected function commitInstall(PluginInstall $attempt, array $config): void
+    {
+        $code = $attempt->code;
+        $migrationNames = $this->migrations($code)->install($attempt);
+
+        // DDL has its own durable record. Roll back registration and transactional
+        // initialization together, retaining the migration receipts on failure.
+        DB::transaction(function () use ($attempt, $code, $config, $migrationNames) {
+            $plugin = $this->loadPlugin($code);
+            if (!$plugin) {
+                throw new RuntimeException('无法加载待安装的插件');
+            }
             Plugin::create([
-                'code' => $pluginCode,
+                'code' => $code,
                 'name' => $config['name'],
                 'version' => $config['version'],
                 'type' => $config['type'] ?? Plugin::TYPE_FEATURE,
                 'is_enabled' => false,
-                'config' => json_encode($defaultValues),
+                'config' => json_encode($this->extractDefaultConfig($config)),
                 'installed_at' => now(),
+                'migration_names' => $migrationNames,
             ]);
-
-            // 运行插件安装方法
-            if (method_exists($plugin, 'install')) {
-                $plugin->install();
-            }
-
-            // 发布插件资源
-            $this->publishAssets($pluginCode);
-
-            DB::commit();
-            return true;
-        } catch (\Exception $e) {
-            if (DB::transactionLevel() > 0) {
-                DB::rollBack();
-            }
-            throw $e;
-        }
+            $plugin->install();
+            $this->publishAssets($code);
+            $attempt->ticket = null;
+            $attempt->saveOrFail();
+        });
     }
 
     /**
@@ -263,44 +338,9 @@ class PluginManager
         return $defaultValues;
     }
 
-    /**
-     * 获取 Migrator 实例并确保迁移仓库存在
-     */
-    protected function getMigrator(): \Illuminate\Database\Migrations\Migrator
+    private function migrations(string $code): PluginMigrations
     {
-        $migrator = app('migrator');
-
-        if (!$migrator->repositoryExists()) {
-            $migrator->getRepository()->createRepository();
-        }
-
-        return $migrator;
-    }
-
-    /**
-     * 运行插件数据库迁移
-     */
-    protected function runMigrations(string $pluginCode): void
-    {
-        $migrationsPath = $this->getPluginPath($pluginCode) . '/database/migrations';
-
-        if (File::exists($migrationsPath)) {
-            $migrator = $this->getMigrator();
-            $migrator->run([$migrationsPath]);
-        }
-    }
-
-    /**
-     * 回滚插件数据库迁移
-     */
-    protected function runMigrationsRollback(string $pluginCode): void
-    {
-        $migrationsPath = $this->getPluginPath($pluginCode) . '/database/migrations';
-
-        if (File::exists($migrationsPath)) {
-            $migrator = $this->getMigrator();
-            $migrator->rollback([$migrationsPath]);
-        }
+        return new PluginMigrations($code, $this->getPluginPath($code), $this->getPluginPaths());
     }
 
     /**
@@ -359,10 +399,19 @@ class PluginManager
      */
     public function enable(string $pluginCode): bool
     {
+        return $this->change($pluginCode, 'enable', function () use ($pluginCode) {
+            if (!Plugin::where('code', $pluginCode)->exists()) {
+                throw new RuntimeException('Plugin not installed');
+            }
+            return $this->activate($pluginCode);
+        });
+    }
+
+    private function activate(string $pluginCode, bool $publish = true): bool
+    {
         $plugin = $this->loadPlugin($pluginCode);
 
         if (!$plugin) {
-            Plugin::where('code', $pluginCode)->delete();
             throw new \Exception('Plugin not found: ' . $pluginCode);
         }
 
@@ -386,13 +435,10 @@ class PluginManager
         // 加载视图
         $this->loadViews($pluginCode);
 
-        // 更新数据库状态
-        Plugin::query()
-            ->where('code', $pluginCode)
-            ->update([
-                'is_enabled' => true,
-                'updated_at' => now(),
-            ]);
+        // The upgrade coordinator publishes only after the new code has booted.
+        if ($publish) {
+            Plugin::where('code', $pluginCode)->update(['is_enabled' => true, 'updated_at' => now()]);
+        }
         // 初始化插件
         $plugin->boot();
 
@@ -403,6 +449,11 @@ class PluginManager
      * 禁用插件
      */
     public function disable(string $pluginCode): bool
+    {
+        return $this->change($pluginCode, 'disable', fn () => $this->deactivate($pluginCode));
+    }
+
+    private function deactivate(string $pluginCode): bool
     {
         $plugin = $this->loadPlugin($pluginCode);
         if (!$plugin) {
@@ -416,6 +467,7 @@ class PluginManager
                 'updated_at' => now(),
             ]);
 
+        Cache::forget("plugin_config_{$pluginCode}");
         $plugin->cleanup();
 
         return true;
@@ -426,9 +478,18 @@ class PluginManager
      */
     public function uninstall(string $pluginCode): bool
     {
-        $this->disable($pluginCode);
-        $this->runMigrationsRollback($pluginCode);
-        Plugin::query()->where('code', $pluginCode)->delete();
+        return $this->change($pluginCode, 'uninstall', fn () => $this->removeInstallation($pluginCode));
+    }
+
+    private function removeInstallation(string $pluginCode): bool
+    {
+        $record = Plugin::where('code', $pluginCode)->firstOrFail();
+        if ($record->is_enabled) {
+            $this->deactivate($pluginCode);
+        }
+        $this->migrations($pluginCode)->revert($record);
+        $record->delete();
+        Cache::forget("plugin_config_{$pluginCode}");
 
         return true;
     }
@@ -442,11 +503,16 @@ class PluginManager
      */
     public function delete(string $pluginCode): bool
     {
+        return $this->change($pluginCode, 'delete', fn ($attempt) => $this->deleteFiles($pluginCode, $attempt));
+    }
+
+    private function deleteFiles(string $pluginCode, ?PluginInstall $attempt): bool
+    {
         if ($this->isCorePlugin($pluginCode)) {
             throw new \Exception('核心插件不允许删除');
         }
         if (Plugin::where('code', $pluginCode)->exists()) {
-            $this->uninstall($pluginCode);
+            throw new RuntimeException('请先卸载插件后再删除文件');
         }
 
         $pluginPath = $this->getUserPluginPath($pluginCode);
@@ -455,6 +521,7 @@ class PluginManager
         }
 
         File::deleteDirectory($pluginPath);
+        $attempt?->delete();
 
         return true;
     }
@@ -482,51 +549,42 @@ class PluginManager
      */
     public function update(string $pluginCode): bool
     {
-        $dbPlugin = Plugin::where('code', $pluginCode)->first();
-        if (!$dbPlugin) {
-            throw new \Exception('Plugin not installed: ' . $pluginCode);
+        return $this->change($pluginCode, 'update', function () use ($pluginCode) {
+            $plugin = Plugin::where('code', $pluginCode)->firstOrFail();
+            return $this->upgrade($plugin);
+        });
+    }
+
+    private function upgrade(Plugin $plugin, ?string $source = null): bool
+    {
+        $code = $plugin->code;
+        $path = $this->getPluginPath($code);
+        $manifest = json_decode(File::get(($source ?? $path) . '/config.json'), true);
+        if (!is_array($manifest) || !$this->validateConfig($manifest) || $manifest['code'] !== $code) {
+            throw new RuntimeException('插件升级配置无效');
         }
-
-        // 获取插件配置文件中的最新版本
-        $configFile = $this->getPluginPath($pluginCode) . '/config.json';
-        if (!File::exists($configFile)) {
-            throw new \Exception('Plugin config file not found');
-        }
-
-        $config = json_decode(File::get($configFile), true);
-        if (!$config || !isset($config['version'])) {
-            throw new \Exception('Invalid plugin config or missing version');
-        }
-
-        $newVersion = $config['version'];
-        $oldVersion = $dbPlugin->version;
-
-        if (version_compare($newVersion, $oldVersion, '<=')) {
-            throw new \Exception('Plugin is already up to date');
-        }
-
-        $this->disable($pluginCode);
-        $this->runMigrations($pluginCode);
-
-        $plugin = $this->loadPlugin($pluginCode);
-            if ($plugin) {
-                if (!empty($dbPlugin->config)) {
-                    $values = json_decode($dbPlugin->config, true) ?: [];
-                    $values = $this->castConfigValuesByType($pluginCode, $values);
-                    $plugin->setConfig($values);
-                }
-
-                $plugin->update($oldVersion, $newVersion);
-            }
-
-        $dbPlugin->update([
-            'version' => $newVersion,
-            'updated_at' => now(),
-        ]);
-
-        $this->enable($pluginCode);
+        $upgrade = new PluginUpgrade($plugin, $path, $this->migrations($code));
+        $upgrade->run($manifest['version'], $source, fn () => $this->deactivate($code));
 
         return true;
+    }
+
+    /** Called only by the short-lived CLI command after the old package was disabled. */
+    public function applyUpgrade(string $code, string $ticket): void
+    {
+        $plugin = Plugin::where('code', $code)->firstOrFail();
+        $worker = new PluginUpgrade($plugin, $this->getPluginPath($code), $this->migrations($code));
+        $worker->apply($ticket, function (string $from, string $to) use ($code, $plugin) {
+            $instance = $this->loadPlugin($code);
+            if (!$instance) {
+                throw new RuntimeException('无法加载新版插件');
+            }
+            if ($plugin->config) {
+                $values = json_decode($plugin->config, true) ?: [];
+                $instance->setConfig($this->castConfigValuesByType($code, $values));
+            }
+            $instance->update($from, $to);
+        }, fn () => $this->activate($code, publish: false));
     }
 
     /**
@@ -537,6 +595,12 @@ class PluginManager
      * @throws \Exception
      */
     public function upload($file): bool
+    {
+        return $this->uploadWithCode($file) !== null;
+    }
+
+    /** Return the code from the validated manifest, without opening the ZIP twice. */
+    public function uploadWithCode($file): ?string
     {
         $tmpPath = storage_path('tmp/plugins');
         if (!File::exists($tmpPath)) {
@@ -560,7 +624,7 @@ class PluginManager
         }
     }
 
-    private function installUploadedFiles(string $extractPath): bool
+    private function installUploadedFiles(string $extractPath): ?string
     {
 
         $configFile = File::glob($extractPath . '/*/config.json');
@@ -580,32 +644,27 @@ class PluginManager
             throw new \Exception('插件配置文件格式错误');
         }
 
-        $targetPath = $this->getUserPluginPath($config['code']);
-        if (File::exists($targetPath)) {
-            $installedConfigPath = $targetPath . '/config.json';
-            if (!File::exists($installedConfigPath)) {
-                throw new \Exception('已安装插件缺少配置文件，无法判断是否可升级');
+        $code = $config['code'];
+        $this->change($code, 'upload', function (?PluginInstall $attempt) use ($code, $config, $pluginPath) {
+            $target = $this->getUserPluginPath($code);
+            $installed = Plugin::where('code', $code)->first();
+            if (is_dir($target) && !$installed?->pending_upgrade) {
+                $old = json_decode(File::get($target . '/config.json'), true)['version'] ?? null;
+                if (!$old || version_compare($config['version'], $old, '<=')) {
+                    throw new RuntimeException('上传插件版本不高于已安装版本，无法升级');
+                }
             }
-            $installedConfig = json_decode(File::get($installedConfigPath), true);
-
-            $oldVersion = $installedConfig['version'] ?? null;
-            $newVersion = $config['version'] ?? null;
-            if (!$oldVersion || !$newVersion) {
-                throw new \Exception('插件缺少版本号，无法判断是否可升级');
+            if ($installed) {
+                return $this->upgrade($installed, $pluginPath);
             }
-            if (version_compare($newVersion, $oldVersion, '<=')) {
-                throw new \Exception('上传插件版本不高于已安装版本，无法升级');
+            if ($attempt) {
+                $this->migrations($code)->validateInstallation($pluginPath, $attempt);
             }
+            PackageFiles::replace($pluginPath, $target);
+            return true;
+        });
 
-        }
-
-        PackageFiles::replace($pluginPath, $targetPath);
-
-        if (Plugin::where('code', $config['code'])->exists()) {
-            return $this->update($config['code']);
-        }
-
-        return true;
+        return $code;
     }
 
     /**
@@ -790,7 +849,7 @@ class PluginManager
         $configFile = $this->getPluginPath($pluginCode) . '/config.json';
         if (File::exists($configFile)) {
             $config = json_decode(File::get($configFile), true);
-            $fields = $config['config'] ?? [];
+            $fields = is_array($config['config'] ?? null) ? $config['config'] : [];
             foreach ($fields as $key => $meta) {
                 $types[$key] = is_array($meta) ? ($meta['type'] ?? 'string') : 'string';
             }

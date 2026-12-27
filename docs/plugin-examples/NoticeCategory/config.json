@@ -1,0 +1,147 @@
+{
+  "name": "公告分类示例",
+  "code": "notice_category",
+  "version": "1.0.0",
+  "description": "演示工单事件、公告分类管理和只读列表。安装时写入 21 条示例分类。",
+  "author": "Xboard-u",
+  "type": "feature",
+  "config": {
+    "mark": {
+      "type": "string",
+      "label": "测试标记",
+      "default": "B1"
+    },
+    "active": {
+      "type": "boolean",
+      "label": "记录事件",
+      "default": true
+    },
+    "ratio": {
+      "type": "percentage",
+      "label": "比例",
+      "default": 80
+    },
+    "rules": {
+      "type": "json",
+      "label": "规则",
+      "default": {
+        "levels": [
+          1,
+          2
+        ]
+      }
+    },
+    "notes": {
+      "type": "yaml",
+      "label": "说明",
+      "default": "level: 1\n"
+    }
+  },
+  "admin_menus": [
+    {
+      "id": "categories",
+      "title": "公告分类",
+      "path": "categories",
+      "icon": "file-text"
+    }
+  ],
+  "admin_crud": {
+    "categories": {
+      "title": "公告分类管理",
+      "id_field": "category_id",
+      "api": {
+        "list": "/plugin/notice_category/categories/fetch",
+        "save": "/plugin/notice_category/categories/save",
+        "delete": "/plugin/notice_category/categories/delete"
+      },
+      "columns": [
+        {
+          "key": "category_id",
+          "title": "编号",
+          "type": "number",
+          "sortable": true
+        },
+        {
+          "key": "name",
+          "title": "名称",
+          "type": "string",
+          "searchable": true
+        },
+        {
+          "key": "enabled",
+          "title": "启用",
+          "type": "boolean"
+        },
+        {
+          "key": "created_at",
+          "title": "创建时间",
+          "type": "datetime"
+        },
+        {
+          "key": "scope",
+          "title": "范围",
+          "type": "tag",
+          "options": [
+            {
+              "value": "all",
+              "label": "全部",
+              "variant": "outline"
+            }
+          ]
+        }
+      ],
+      "form": {
+        "name": {
+          "type": "string",
+          "label": "名称",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "label": "启用",
+          "value": true
+        },
+        "ratio": {
+          "type": "percentage",
+          "label": "展示比例",
+          "value": 80
+        },
+        "rules": {
+          "type": "json",
+          "label": "规则",
+          "value": "[]"
+        },
+        "notes": {
+          "type": "yaml",
+          "label": "附注",
+          "value": "level: 1"
+        }
+      },
+      "actions": {
+        "create": true,
+        "edit": true,
+        "delete": true
+      }
+    },
+    "summary": {
+      "title": "公告分类只读列表",
+      "id_field": "category_id",
+      "api": {
+        "list": "/plugin/notice_category/categories/fetch"
+      },
+      "columns": [
+        {
+          "key": "name",
+          "title": "名称",
+          "type": "string"
+        }
+      ],
+      "form": {},
+      "actions": {
+        "create": false,
+        "edit": false,
+        "delete": false
+      }
+    }
+  }
+}

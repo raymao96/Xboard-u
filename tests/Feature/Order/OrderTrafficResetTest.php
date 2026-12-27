@@ -82,4 +82,44 @@ class OrderTrafficResetTest extends TestCase
         $this->assertSame(Order::STATUS_PROCESSING, $order->fresh()->status);
         $this->assertSame(0, TrafficResetLog::count());
     }
+
+    public function test_reset_traffic_package_order_records_purchase_reset_type(): void
+    {
+        admin_setting(['change_order_event_id' => 0, 'renew_order_event_id' => 0]);
+        $plan = Plan::create([
+            'prices' => ['monthly' => 10, 'reset_traffic' => 5],
+            'name' => 'Monthly Plan',
+            'group_id' => 1,
+            'transfer_enable' => 100,
+            'reset_traffic_method' => Plan::RESET_TRAFFIC_MONTHLY,
+            'show' => true,
+            'sell' => true,
+            'renew' => true,
+            'capacity_limit' => null,
+        ]);
+        $user = User::create([
+            'email' => 'reset-pack@example.test',
+            'password' => 'fixture',
+            'uuid' => '00000000-0000-4000-8000-000000000002',
+            'token' => str_repeat('b', 32),
+            'plan_id' => $plan->id,
+            'group_id' => $plan->group_id,
+            'expired_at' => time() + 86400,
+            'transfer_enable' => 100 * 1073741824,
+            'u' => 30 * 1073741824,
+            'd' => 10 * 1073741824,
+        ]);
+
+        $order = OrderService::createFromRequest($user, $plan, Plan::PERIOD_RESET_TRAFFIC);
+        $order->update(['status' => Order::STATUS_PROCESSING]);
+
+        (new OrderService($order))->open();
+
+        $log = TrafficResetLog::where('user_id', $user->id)->first();
+        $this->assertNotNull($log);
+        $this->assertSame(TrafficResetLog::SOURCE_ORDER, $log->trigger_source);
+        $this->assertSame(TrafficResetLog::TYPE_PURCHASE, $log->reset_type);
+        $this->assertArrayHasKey(TrafficResetLog::SOURCE_ORDER, TrafficResetLog::getSourceNames());
+        $this->assertArrayHasKey(TrafficResetLog::SOURCE_GIFT_CARD, TrafficResetLog::getSourceNames());
+    }
 }

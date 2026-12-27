@@ -22,6 +22,12 @@ export interface PluginItem {
   config: Record<string, DynamicFieldSchema> | unknown[];
   readme: string;
   need_upgrade: boolean;
+  upgrade_pending?: boolean;
+  admin_menus?: unknown[] | null;
+  admin_crud?: Record<string, unknown> | unknown[] | null;
+  admin_crud_availability?: Record<string, { list: boolean; save: boolean; delete: boolean }> | null;
+  // Local only, while the new version's declarations have not been confirmed.
+  refreshing?: boolean;
 }
 
 export async function getPluginTypes(): Promise<PluginTypeInfo[]> {
@@ -29,11 +35,14 @@ export async function getPluginTypes(): Promise<PluginTypeInfo[]> {
   return res.data || [];
 }
 
-export async function getPlugins(type?: string): Promise<PluginItem[]> {
+export async function getPlugins(type?: string, signal?: AbortSignal): Promise<PluginItem[]> {
   const res = await adminApiRequest<PluginItem[]>('/plugin/getPlugins', {
     params: type && type !== 'all' ? { type } : undefined,
+    silentError: true,
+    signal,
   });
-  return res.data || [];
+  if (!Array.isArray(res.data)) throw new Error('Invalid plugin list');
+  return res.data;
 }
 
 export async function installPlugin(code: string): Promise<void> {
@@ -60,13 +69,13 @@ export async function deletePlugin(code: string): Promise<void> {
   await adminApiRequest('/plugin/delete', { method: 'POST', body: { code } });
 }
 
-export async function getPluginConfig(
-  code: string,
-): Promise<Record<string, DynamicFieldSchema>> {
-  const res = await adminApiRequest<Record<string, DynamicFieldSchema>>('/plugin/config', {
+export async function getPluginConfig(code: string, signal?: AbortSignal): Promise<unknown> {
+  const res = await adminApiRequest<unknown>('/plugin/config', {
     params: { code },
+    signal,
+    silentError: true,
   });
-  return res.data || {};
+  return res.data;
 }
 
 export async function updatePluginConfig(
@@ -76,14 +85,17 @@ export async function updatePluginConfig(
   await adminApiRequest('/plugin/config', {
     method: 'POST',
     body: { code, config },
+    silentError: true,
   });
 }
 
-export async function uploadPlugin(file: File): Promise<void> {
+export async function uploadPlugin(file: File): Promise<string | undefined> {
   const form = new FormData();
   form.append('file', file);
-  await adminApiRequest('/plugin/upload', {
+  const res = await adminApiRequest<{ code?: unknown }>('/plugin/upload', {
     method: 'POST',
     body: form,
   });
+  const code = res.data?.code;
+  return typeof code === 'string' && /^[a-z0-9_]+$/.test(code) ? code : undefined;
 }

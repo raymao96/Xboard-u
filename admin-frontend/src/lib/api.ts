@@ -15,6 +15,7 @@ const AUTH_ALLOWLIST = new Set([
 
 export class ApiError extends Error {
   status: number;
+  businessFailure = false;
   code?: number;
   errors?: Record<string, string[]>;
 
@@ -152,7 +153,9 @@ export async function apiRequest<T = unknown>(
     if (!silentError) {
       toast.error(message);
     }
-    throw new ApiError(message, response.status, undefined, payload.errors);
+    const error = new ApiError(message, response.status, undefined, payload.errors);
+    error.businessFailure = true;
+    throw error;
   }
 
   return payload;
