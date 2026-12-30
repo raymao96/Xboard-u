@@ -142,6 +142,42 @@ class PlanService
     }
 
     /**
+     * 判斷 HTTP 請求來源是否屬於 TW 前端網域
+     * 支援前後端分離（CORS Origin / Referer）與同源／反代（Host）架構
+     */
+    public static function isTWRequest(?\Illuminate\Http\Request $request = null): bool
+    {
+        $request ??= request();
+        if (!$request) {
+            return false;
+        }
+
+        $candidates = array_values(array_unique(array_filter([
+            self::normalizeHost($request->headers->get('Origin')),
+            self::normalizeHost($request->headers->get('Referer')),
+            self::normalizeHost($request->getHost()),
+        ], static fn (string $host): bool => $host !== '')));
+
+        if ($candidates === []) {
+            return false;
+        }
+
+        $twHost = self::normalizeHost((string) admin_setting('frontend_url_tw', ''));
+        $cnHost = self::normalizeHost((string) admin_setting('frontend_url_cn', ''));
+
+        foreach ($candidates as $host) {
+            if ($twHost !== '' && $host === $twHost) {
+                return true;
+            }
+            if ($cnHost !== '' && $host === $cnHost) {
+                return false;
+            }
+        }
+
+        return self::isTWHost($candidates[0]);
+    }
+
+    /**
      * 获取所有可销售的订阅计划列表
      * 条件：show 和 sell 为 true，且容量充足
      *

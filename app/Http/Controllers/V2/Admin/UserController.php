@@ -414,10 +414,14 @@ class UserController extends Controller
                 return $this->fail([400201, '邮箱已被使用']);
             }
         }
-        // 处理密码
+        // 处理密码（若與現有密碼相同，避免瀏覽器自動填入觸發重複雜湊與踢除登入）
         if (isset($params['password'])) {
-            $params['password'] = password_hash($params['password'], PASSWORD_DEFAULT);
-            $params['password_algo'] = NULL;
+            if (Helper::multiPasswordVerify($user->password_algo, $user->password_salt, $params['password'], $user->password)) {
+                unset($params['password']);
+            } else {
+                $params['password'] = password_hash($params['password'], PASSWORD_DEFAULT);
+                $params['password_algo'] = NULL;
+            }
         } else {
             unset($params['password']);
         }

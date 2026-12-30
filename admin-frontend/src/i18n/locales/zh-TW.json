@@ -1112,9 +1112,9 @@
     "exportCsvScope": "匯出 CSV",
     "banScope": "批次停權",
     "scopes": {
-      "selected": "已選用戶 ({{count}})",
-      "filtered": "執行時符合目前篩選條件的用戶",
-      "all": "全部用戶"
+      "selected": "已選的 {{count}} 位用戶",
+      "filtered": "已篩選用戶",
+      "all": "全體用戶"
     },
     "email": "Email",
     "emailRequired": "請輸入用戶 Email",
@@ -1209,7 +1209,7 @@
     "mailContent": "Email 內容",
     "mailSent": "Email 已加入寄送佇列",
     "banTitle": "停權用戶",
-    "banConfirmDesc": "確定停權{{scope}}嗎？",
+    "banConfirmDesc": "確定要批次停權{{scope}}嗎？",
     "resetTrafficDesc": "確定將「{{email}}」的已用流量歸零嗎？"
   },
   "trafficReset": {
@@ -1266,7 +1266,29 @@
     "tagsPlaceholder": "輸入後按 Enter 新增標籤",
     "empty": "尚無公告",
     "deleteTitle": "移除公告",
-    "deleteDescription": "確定要移除公告「{{title}}」嗎？"
+    "deleteDescription": "確定要移除公告「{{title}}」嗎？",
+    "audience": "顯示對象",
+    "audienceAll": "全體用戶",
+    "audienceTw": "僅 TW 用戶",
+    "audienceCn": "僅 CN 用戶",
+    "audienceMismatch": "跨區用戶",
+    "audienceFilterAll": "全部對象",
+    "audienceBadgeAll": "全部",
+    "audienceBadgeMismatch": "跨區",
+    "pin": "置頂公告",
+    "pinHint": "TW 與 CN 各自獨立置頂，互不影響",
+    "pinnedBadge": "置頂",
+    "popup": "自動快顯",
+    "popupHint": "開啟後，用戶進入首頁時若尚未讀過會自動彈出",
+    "popupBadge": "快顯",
+    "quickTags": "常用標籤",
+    "quickTagImportant": "重要",
+    "quickTagMaintenance": "維護",
+    "quickTagEvent": "活動",
+    "quickTagUpdate": "更新",
+    "publishedDate": "發布日期",
+    "publishedDatePlaceholder": "選擇發布日期",
+    "publishedDateHint": "未填寫時預設使用建立當天的日期"
   },
   "knowledge": {
     "pageSubtitle": "管理多語言使用文件與說明中心文章，支援分類與拖曳調整順序",

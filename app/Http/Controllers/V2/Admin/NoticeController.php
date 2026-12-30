@@ -29,6 +29,9 @@ class NoticeController extends Controller
             'show',
             'popup'
         ]);
+        if ($request->filled('created_at')) {
+            $data['created_at'] = (int) $request->input('created_at');
+        }
         if (!$request->input('id')) {
             if (!Notice::create($data)) {
                 return $this->fail([500, '保存失败']);

@@ -38,7 +38,15 @@ import {
   getTrafficRank,
   type OrderMetricType,
 } from '@/api/dashboard';
-import { formatBytes, formatCurrency, formatPercent, formatTimestamp } from '@/lib/format';
+import {
+  formatBytes,
+  formatCurrency,
+  formatPanelIsoDate,
+  formatPercent,
+  formatTimestamp,
+  getPanelDayStartSec,
+  getPanelTodayStartSec,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DateRangePicker } from '@/components/shared/DateTimePicker';
 import { Button } from '@/components/ui/button';
@@ -81,14 +89,13 @@ function getDateRange(
     };
   }
   const now = new Date();
-  const end = formatIsoDate(now);
+  const end = formatPanelIsoDate(now);
   if (preset === 'month') {
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { start_date: formatIsoDate(start), end_date: end };
+    return { start_date: `${end.slice(0, 7)}-01`, end_date: end };
   }
   const days = preset === '7d' ? 6 : 29;
   const start = new Date(now.getTime() - days * 86_400_000);
-  return { start_date: formatIsoDate(start), end_date: end };
+  return { start_date: formatPanelIsoDate(start), end_date: end };
 }
 
 function getRankTimestamps(
@@ -96,25 +103,15 @@ function getRankTimestamps(
   customRange: { from: Date; to: Date },
 ): { start_time: number; end_time: number } {
   if (range === 'custom') {
-    const start = new Date(
-      customRange.from.getFullYear(),
-      customRange.from.getMonth(),
-      customRange.from.getDate(),
-    );
-    const end = new Date(
-      customRange.to.getFullYear(),
-      customRange.to.getMonth(),
-      customRange.to.getDate() + 1,
-    );
+    const startSec = getPanelDayStartSec(formatIsoDate(customRange.from));
+    const endSec = getPanelDayStartSec(formatIsoDate(customRange.to)) + 86400 - 1;
     return {
-      start_time: Math.floor(start.getTime() / 1000),
-      end_time: Math.floor(end.getTime() / 1000) - 1,
+      start_time: startSec,
+      end_time: endSec,
     };
   }
   const end = Math.floor(Date.now() / 1000);
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todaySec = Math.floor(todayStart.getTime() / 1000);
+  const todaySec = getPanelTodayStartSec();
 
   if (range === 'today') {
     return { start_time: todaySec, end_time: todaySec + 86400 };

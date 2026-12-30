@@ -25,6 +25,7 @@ export async function saveNotice(payload: {
   img_url?: string | null;
   tags?: string[];
   show?: boolean;
+  created_at?: number;
 }): Promise<boolean> {
   const res = await adminApiRequest<boolean>('/notice/save', {
     method: 'POST',

@@ -55,6 +55,8 @@ export function UserEditDrawer({
   const [email, setEmail] = useState('');
   const [inviteUserEmail, setInviteUserEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordDirty, setPasswordDirty] = useState(false);
+  const [passwordUnlocked, setPasswordUnlocked] = useState(false);
   const [balance, setBalance] = useState('');
   const [commissionBalance, setCommissionBalance] = useState('');
   const [uGb, setUGb] = useState('0');
@@ -80,6 +82,8 @@ export function UserEditDrawer({
     setEmail(user.email ?? '');
     setInviteUserEmail(user.invite_user?.email ?? '');
     setPassword('');
+    setPasswordDirty(false);
+    setPasswordUnlocked(false);
     setBalance(String(user.balance ?? 0));
     setCommissionBalance(String(user.commission_balance ?? 0));
     setUGb(bytesToGbInput(user.u));
@@ -155,7 +159,7 @@ export function UserEditDrawer({
       );
     }
 
-    if (password.trim()) {
+    if (passwordDirty && password.trim()) {
       payload.password = password.trim();
     }
 
@@ -172,17 +176,18 @@ export function UserEditDrawer({
           <DialogDescription className="text-xs">{user?.email}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form onSubmit={handleSubmit} autoComplete="off" className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <div className="space-y-1.5">
               <Label className="text-sm">{t('userManage.email')}</Label>
-              <Input value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input value={email} autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
             </div>
 
             <div className="space-y-1.5">
               <Label className="text-sm">{t('userManage.inviteUserEmail')}</Label>
               <Input
                 value={inviteUserEmail}
+                autoComplete="off"
                 onChange={(e) => setInviteUserEmail(e.target.value)}
                 placeholder={t('userManage.inviteUserPlaceholder')}
               />
@@ -192,8 +197,16 @@ export function UserEditDrawer({
               <Label className="text-sm">{t('userManage.password')}</Label>
               <Input
                 type="password"
+                name="new-user-password"
+                autoComplete="new-password"
+                readOnly={!passwordUnlocked}
+                onFocus={() => setPasswordUnlocked(true)}
+                onPointerDown={() => setPasswordUnlocked(true)}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordDirty(true);
+                }}
                 placeholder={t('userManage.passwordEditPlaceholder')}
               />
             </div>
