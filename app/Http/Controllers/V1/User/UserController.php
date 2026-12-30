@@ -131,6 +131,7 @@ class UserController extends Controller
     {
         $user = User::where('id', $request->user()->id)
             ->select([
+                'id',
                 'plan_id',
                 'token',
                 'expired_at',
@@ -142,7 +143,8 @@ class UserController extends Controller
                 'uuid',
                 'device_limit',
                 'speed_limit',
-                'next_reset_at'
+                'next_reset_at',
+                'online_count'
             ])
             ->first();
         if (!$user) {
@@ -156,6 +158,11 @@ class UserController extends Controller
                 return $this->fail([400, __('Subscription plan does not exist')]);
             }
             $user['can_purchase_reset'] = PlanService::canPurchaseReset($user['plan'], $user);
+        }
+        try {
+            $user['online_count'] = app(\App\Services\DeviceStateService::class)->getDeviceCount((int) $user->id);
+        } catch (\Throwable $e) {
+            $user['online_count'] = (int) ($user->online_count ?? 0);
         }
         $address = \App\Support\SubscriptionAddress::forToken($user['token']);
         $user['subscribe_url'] = $address->url;

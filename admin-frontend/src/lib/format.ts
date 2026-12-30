@@ -26,6 +26,25 @@ export function formatBytes(bytes: number | string | null | undefined): string {
   return `${scaled >= 100 ? scaled.toFixed(1) : scaled.toFixed(2)} ${units[idx]}`;
 }
 
+export const PANEL_TIMEZONE = 'Asia/Shanghai';
+
+export function formatPanelIsoDate(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: PANEL_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+export function getPanelDayStartSec(isoYmd: string): number {
+  return Math.floor(Date.parse(`${isoYmd}T00:00:00+08:00`) / 1000);
+}
+
+export function getPanelTodayStartSec(now = new Date()): number {
+  return getPanelDayStartSec(formatPanelIsoDate(now));
+}
+
 export function formatTimestamp(ts: number | string | null | undefined): string {
   if (ts === null || ts === undefined || ts === '') return '—';
   const num = Number(ts);
@@ -34,7 +53,7 @@ export function formatTimestamp(ts: number | string | null | undefined): string 
     ? new Date(num > 1e12 ? num : num * 1000)
     : new Date(String(ts));
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString();
+  return date.toLocaleString(undefined, { timeZone: PANEL_TIMEZONE });
 }
 
 export function formatDateYmd(ts: number | string | null | undefined): string {
@@ -45,10 +64,7 @@ export function formatDateYmd(ts: number | string | null | undefined): string {
     ? new Date(num > 1e12 ? num : num * 1000)
     : new Date(String(ts));
   if (Number.isNaN(date.getTime())) return '—';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return formatPanelIsoDate(date);
 }
 
 export function getExpiryBadgeClass(expiredAt: number | null, now: number): string {
