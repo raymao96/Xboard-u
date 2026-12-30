@@ -24,6 +24,14 @@ export interface OrderPaymentInfo {
   payment: string;
 }
 
+export interface OrderSourceIp {
+  ip: string;
+  ip_subnet?: string | null;
+  ip_location?: string | null;
+  device_summary?: string | null;
+  created_at?: number | null;
+}
+
 export interface OrderRecord {
   id: number;
   user_id: number;
@@ -45,6 +53,7 @@ export interface OrderRecord {
   invite_user_id?: number | null;
   paid_at?: number | null;
   callback_no?: string | null;
+  source_ip?: OrderSourceIp | null;
   created_at: number;
   updated_at: number;
   user?: { id: number; email?: string; remarks?: string | null } | null;
@@ -81,9 +90,10 @@ export async function fetchOrders(params: {
   };
 }
 
-export async function getOrderDetail(id: number): Promise<OrderRecord> {
+export async function getOrderDetail(id: number, lang?: string): Promise<OrderRecord> {
   const res = await adminApiRequest<OrderRecord>('/order/detail', {
     method: 'POST',
+    params: lang ? { lang } : undefined,
     body: { id },
   });
   return res.data;

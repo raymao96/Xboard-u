@@ -4,6 +4,7 @@ namespace App\Http\Controllers\V1\Passport;
 
 use App\Helpers\ResponseEnum;
 use App\Models\User;
+use App\Models\UserLoginLog;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Passport\AuthForget;
 use App\Http\Requests\Passport\AuthLogin;
@@ -110,14 +111,23 @@ class AuthController extends Controller
 
         // 处理通过验证码登录
         if ($verify = $request->input('verify')) {
-            $session = DB::transaction(function () use ($verify) {
+            $loginUser = null;
+            $session = DB::transaction(function () use ($verify, &$loginUser) {
                 $user = LoginTicket::consume($verify);
-                return $user ? (new AuthService($user))->generateAuthData() : null;
+                if (!$user) {
+                    return null;
+                }
+                $loginUser = $user;
+                return (new AuthService($user))->generateAuthData();
             });
             if (!$session) {
                 return response()->json([
                     'message' => __('Token error')
                 ], 400);
+            }
+
+            if ($loginUser) {
+                UserLoginLog::record($loginUser->id, $request, UserLoginLog::TYPE_QUICK_LOGIN);
             }
 
             return response()->json(['data' => $session]);

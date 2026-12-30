@@ -19,6 +19,9 @@
 }
 
 :{$CADDY_LISTEN_PORT:7001} {
+	@missing_real_ip not header X-Real-IP *
+	request_header @missing_real_ip X-Real-IP {remote_host}
+
 	@ws path /ws
 	reverse_proxy @ws 127.0.0.1:{$WS_PORT:8076}
 
@@ -27,9 +30,7 @@
 		# X-Forwarded-For is auto-appended with our remote_addr by Caddy
 		# (enabled by the global trusted_proxies above), so Octane receives the
 		# full proxy chain and Laravel's TrustProxies middleware resolves the
-		# real client IP using its own trust list. We additionally surface the
-		# directly-connected peer as X-Real-IP for downstream consumers (logs,
-		# admin tools) that read it directly without TrustProxies.
-		header_up X-Real-IP {remote_host}
+		# real client IP using its own trust list. X-Real-IP is only populated
+		# above when absent so upstream X-Real-IP headers are preserved.
 	}
 }

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\OrderService;
 use App\Services\PlanService;
 use App\Services\UserService;
+use App\Support\ClientIp;
 use App\Utils\Helper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,22 @@ class OrderController extends Controller
             $order['surplus_orders'] = Order::whereIn('id', $order->surplus_order_ids)->get();
         }
         $order['period'] = PlanService::getLegacyPeriod((string) $order->period);
-        return $this->success($order);
+        $result = $order->toArray();
+        $locale = ClientIp::resolveLocaleFromRequest($request);
+        $result['source_ip'] = !empty($order->client_ip) ? [
+            'ip' => (string) $order->client_ip,
+            'ip_subnet' => $order->client_ip_subnet,
+            'ip_location' => ClientIp::resolveLocationForLocale(
+                (string) $order->client_ip,
+                $locale,
+                $order->client_ip_location
+            ),
+            'device_summary' => $order->client_device_summary,
+            'created_at' => $order->client_ip_recorded_at !== null
+                ? (int) $order->client_ip_recorded_at
+                : (int) $order->created_at,
+        ] : null;
+        return $this->success($result);
     }
 
     public function fetch(Request $request)

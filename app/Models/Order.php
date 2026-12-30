@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\ClientIp;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * App\Models\Order
@@ -36,6 +39,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $discount_amount
  * @property int|null $paid_at
  * @property string|null $callback_no
+ * @property string|null $client_ip
+ * @property string|null $client_ip_subnet
+ * @property string|null $client_ip_location
+ * @property string|null $client_device_summary
+ * @property int|null $client_ip_recorded_at
  *
  * @property-read Plan $plan
  * @property-read Payment|null $payment
@@ -47,7 +55,15 @@ class Order extends Model
     protected $table = 'v2_order';
     protected $dateFormat = 'U';
     protected $guarded = ['id'];
-    protected $hidden = ['coupon_quota_deducted', 'surplus_basis'];
+    protected $hidden = [
+        'coupon_quota_deducted',
+        'surplus_basis',
+        'client_ip',
+        'client_ip_subnet',
+        'client_ip_location',
+        'client_device_summary',
+        'client_ip_recorded_at',
+    ];
     protected $casts = [
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
@@ -55,7 +71,45 @@ class Order extends Model
         'surplus_basis' => 'array',
         'handling_amount' => 'integer',
         'coupon_quota_deducted' => 'boolean',
+        'client_ip_recorded_at' => 'integer',
     ];
+
+    /**
+     * Safely extract client IP metadata from a user order request.
+     *
+     * @return array<string, mixed>
+     */
+    public static function captureClientIpAttributes(?Request $request): array
+    {
+        if (!$request) {
+            return [];
+        }
+
+        try {
+            $ip = ClientIp::resolve($request);
+            if ($ip === '') {
+                return [];
+            }
+
+            $subnet = ClientIp::subnet($ip);
+            $location = ClientIp::resolveLocation($ip);
+            $rawUa = trim((string) $request->userAgent());
+            $deviceSummary = ClientIp::summarizeUserAgent($rawUa);
+
+            return [
+                'client_ip' => $ip,
+                'client_ip_subnet' => $subnet !== '' ? $subnet : null,
+                'client_ip_location' => $location,
+                'client_device_summary' => $deviceSummary,
+                'client_ip_recorded_at' => time(),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Failed to capture order client IP', [
+                'error' => $e->getMessage(),
+            ]);
+            return [];
+        }
+    }
 
     const STATUS_PENDING = 0; // 待支付
     const STATUS_PROCESSING = 1; // 开通中

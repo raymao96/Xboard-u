@@ -22,6 +22,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  ShieldCheck,
   ShoppingCart,
   Trash2,
   Users,
@@ -80,6 +81,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { UserEditDrawer } from '@/components/user/UserEditDrawer';
 import { UserTicketsDialog } from '@/components/ticket/UserTicketsDialog';
 import { UserTrafficLogsDialog } from '@/components/user/UserTrafficLogsDialog';
+import { UserLoginLogsDialog } from '@/components/user/UserLoginLogsDialog';
 import { getPanelSettings } from '@/lib/settings';
 import { formatBytes, formatDateYmd, formatTimestamp, getExpiryBadgeClass, getTrafficUsageTone, parseCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -137,6 +139,7 @@ export default function UserManagePage() {
   const [resetTrafficTarget, setResetTrafficTarget] = useState<UserRecord | null>(null);
   const [deletingTarget, setDeletingTarget] = useState<UserRecord | null>(null);
   const [trafficLogsUser, setTrafficLogsUser] = useState<UserRecord | null>(null);
+  const [loginLogsUser, setLoginLogsUser] = useState<UserRecord | null>(null);
   const [userTicketsTarget, setUserTicketsTarget] = useState<UserRecord | null>(null);
 
   const paramEmail = searchParams.get('email');
@@ -776,6 +779,10 @@ export default function UserManagePage() {
                               {t('userManage.copySubUrl')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setLoginLogsUser(u)}>
+                              <ShieldCheck className="mr-2 h-4 w-4" />
+                              {t('userManage.userLoginLogs')}
+                            </DropdownMenuItem>
                             {isChineseLocale ? (
                               <>
                                 <DropdownMenuItem
@@ -881,6 +888,12 @@ export default function UserManagePage() {
         open={Boolean(trafficLogsUser)}
         onOpenChange={(o) => !o && setTrafficLogsUser(null)}
         user={trafficLogsUser}
+      />
+
+      <UserLoginLogsDialog
+        open={Boolean(loginLogsUser)}
+        onOpenChange={(o) => !o && setLoginLogsUser(null)}
+        user={loginLogsUser}
       />
 
       <UserTicketsDialog

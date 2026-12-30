@@ -10,6 +10,7 @@ export interface ConfigMappings {
     app_url: string | null;
     frontend_url_cn?: string | null;
     frontend_url_tw?: string | null;
+    trusted_front_proxies?: string | null;
     subscribe_url: string | null;
     try_out_plan_id: number;
     try_out_hour: number;

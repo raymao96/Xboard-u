@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyText } from '@/lib/clipboard';
+import {
+  formatIpLocation,
+  getIpLocationVersion,
+  preloadIpLocationConverter,
+  subscribeIpLocationReady,
+} from '@/lib/ipLocation';
 import {
   assignOrder,
   cancelOrder,
@@ -110,7 +116,8 @@ function hasEffectiveCommission(order: OrderRecord): boolean {
 }
 
 export default function OrderManagePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  useSyncExternalStore(subscribeIpLocationReady, getIpLocationVersion);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -208,8 +215,14 @@ export default function OrderManagePage() {
   });
 
   const detailQuery = useQuery({
-    queryKey: ['admin-order-detail', detailOrderId],
-    queryFn: () => getOrderDetail(detailOrderId!),
+    queryKey: ['admin-order-detail', detailOrderId, i18n.language],
+    queryFn: async () => {
+      const [order] = await Promise.all([
+        getOrderDetail(detailOrderId!, i18n.language),
+        preloadIpLocationConverter(i18n.language).catch(() => {}),
+      ]);
+      return order;
+    },
     enabled: Boolean(detailOrderId),
   });
 
@@ -289,7 +302,8 @@ export default function OrderManagePage() {
     setPage(1);
   };
 
-  const renderPaymentLabel = (order: OrderRecord) => {
+  const renderPaymentLabel = (order: OrderRecord, size: 'table' | 'detail' = 'table') => {
+    const isDetail = size === 'detail';
     if (order.callback_no === 'manual_operation') {
       return (
         <Badge variant="outline">
@@ -299,10 +313,10 @@ export default function OrderManagePage() {
     }
     if (order.payment?.name) {
       return (
-        <span className="text-xs font-medium">
+        <span className={isDetail ? 'text-base font-medium' : 'text-xs font-medium'}>
           {order.payment.name}
           {order.payment.payment && (
-            <span className="ml-1 font-mono text-[10px] text-muted-foreground">
+            <span className={`ml-1 font-mono text-muted-foreground ${isDetail ? 'text-xs font-normal' : 'text-[10px]'}`}>
               ({order.payment.payment})
             </span>
           )}
@@ -323,7 +337,11 @@ export default function OrderManagePage() {
         </Badge>
       );
     }
-    return <span className="text-xs text-muted-foreground">{t('order.paymentEmpty')}</span>;
+    return (
+      <span className={isDetail ? 'text-base font-medium text-muted-foreground' : 'text-xs text-muted-foreground'}>
+        {t('order.paymentEmpty')}
+      </span>
+    );
   };
   useEffect(() => {
     if (ordersQuery.data) setPage((current) => Math.min(current, Math.max(1, Math.ceil(total / pageSize))));
@@ -980,7 +998,7 @@ export default function OrderManagePage() {
               </div>
               <div>
                 <span className="text-sm text-muted-foreground">{t('order.paymentMethod')}</span>
-                <div className="mt-1 text-base font-medium">{renderPaymentLabel(detailQuery.data)}</div>
+                <div className="mt-1 text-base font-medium">{renderPaymentLabel(detailQuery.data, 'detail')}</div>
               </div>
               <div>
                 <span className="text-sm text-muted-foreground">{t('order.amount')}</span>
@@ -1007,6 +1025,46 @@ export default function OrderManagePage() {
               <div className="col-span-2">
                 <span className="text-sm text-muted-foreground">{t('order.callbackNo')}</span>
                 <p className="mt-1 font-mono text-base font-medium">{detailQuery.data.callback_no || '—'}</p>
+              </div>
+              <div>
+                <span className="text-sm text-muted-foreground">{t('order.sourceIp')}</span>
+                {(() => {
+                  const sourceIp = detailQuery.data.source_ip;
+                  if (!sourceIp?.ip) {
+                    return <p className="mt-1 text-base font-medium">—</p>;
+                  }
+                  const location = formatIpLocation(sourceIp.ip_location, i18n.language);
+                  const tooltip = [
+                    sourceIp.ip_subnet ? `${t('order.sourceIpSubnet')}: ${sourceIp.ip_subnet}` : null,
+                    sourceIp.created_at ? `${t('order.sourceIpTime')}: ${formatTimestamp(sourceIp.created_at)}` : null,
+                    t('order.copySourceIp'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-base font-medium text-foreground">
+                      {location && <span>{location}</span>}
+                      <span className="font-mono" title={tooltip}>
+                        {sourceIp.ip}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void copyText(sourceIp.ip)}
+                        title={tooltip}
+                        aria-label={t('order.copySourceIp')}
+                        className="inline-flex shrink-0 items-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })()}
+              </div>
+              <div>
+                <span className="text-sm text-muted-foreground">{t('order.sourceIpDevice')}</span>
+                <p className="mt-1 text-base font-medium">
+                  {detailQuery.data.source_ip?.device_summary || '—'}
+                </p>
               </div>
             </div>
           ) : null}

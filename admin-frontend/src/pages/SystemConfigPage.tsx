@@ -217,6 +217,7 @@ export default function SystemConfigPage() {
       app_url: s.app_url?.trim() || null,
       frontend_url_cn: s.frontend_url_cn?.trim() || null,
       frontend_url_tw: s.frontend_url_tw?.trim() || null,
+      trusted_front_proxies: s.trusted_front_proxies?.trim() || '',
       subscribe_url: s.subscribe_url?.trim() || null,
       tos_url: s.tos_url?.trim() || null,
       try_out_plan_id: Number(s.try_out_plan_id || 0),
@@ -396,6 +397,23 @@ export default function SystemConfigPage() {
                   />
                   <p className="text-[11px] text-muted-foreground">
                     {t('config.site.frontendUrlHint')}
+                  </p>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2 md:col-span-2">
+                  <Label htmlFor="trusted-front-proxies">
+                    {t('config.site.trustedFrontProxies')}
+                  </Label>
+                  <Textarea
+                    id="trusted-front-proxies"
+                    rows={3}
+                    placeholder={t('config.site.trustedFrontProxiesPlaceholder')}
+                    value={form.site.trusted_front_proxies ?? ''}
+                    onChange={(e) =>
+                      updateSection('site', { trusted_front_proxies: e.target.value })
+                    }
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('config.site.trustedFrontProxiesHint')}
                   </p>
                 </div>
                 <div className="space-y-1.5">

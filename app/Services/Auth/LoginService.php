@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Models\UserLoginLog;
 use App\Services\Plugin\HookManager;
 use App\Utils\CacheKey;
 use App\Utils\Helper;
@@ -69,6 +70,8 @@ class LoginService
         // 更新最后登录时间
         $user->last_login_at = time();
         $user->save();
+
+        UserLoginLog::record($user->id, request(), UserLoginLog::TYPE_PASSWORD);
 
         HookManager::call('user.login.after', $user);
         return [true, $user];

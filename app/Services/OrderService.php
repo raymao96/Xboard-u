@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Plugin\HookManager;
 use App\Utils\Helper;
 use Brick\Math\BigInteger;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -68,6 +69,7 @@ class OrderService
         Plan $plan,
         string $period,
         ?string $couponCode = null,
+        ?Request $request = null,
     ): Order {
         $userService = app(UserService::class);
         $planService = new PlanService($plan);
@@ -75,7 +77,9 @@ class OrderService
         $planService->validatePurchase($user, $period);
         HookManager::call('order.create.before', [$user, $plan, $period, $couponCode]);
 
-        return DB::transaction(function () use ($user, $plan, $period, $couponCode, $userService) {
+        $ipAttributes = Order::captureClientIpAttributes($request);
+
+        return DB::transaction(function () use ($user, $plan, $period, $couponCode, $userService, $ipAttributes) {
             // Lock the sale terms before the buyer, as in an admin's forced plan update.
             $plan = PlanService::lockForSale($plan);
             $user = User::lockForUpdate()->find($user->id);
@@ -97,13 +101,13 @@ class OrderService
                 $cents = round($cents);
             }
 
-            $order = new Order([
+            $order = new Order(array_merge([
                 'user_id' => $user->id,
                 'plan_id' => $plan->id,
                 'period' => $newPeriod,
                 'trade_no' => Helper::generateOrderNo(),
                 'total_amount' => (int) $cents,
-            ]);
+            ], $ipAttributes));
 
             $orderService = new self($order);
 

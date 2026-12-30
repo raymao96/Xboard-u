@@ -48,6 +48,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('cleanup:online-status')->everyFiveMinutes()->onOneServer();
         // prune expired closed ticket attachments
         $schedule->command('ticket:prune-attachments', ['--days' => 90])->daily()->onOneServer()->withoutOverlapping(30);
+        // prune expired user login logs
+        $schedule->command('logs:prune-user-access', ['--days' => 30])->daily()->onOneServer()->withoutOverlapping(30);
+        // weekly GeoLite2-City / GeoLite2-ASN update (skips quietly when unconfigured)
+        $schedule->command('geoip:update')->weekly()->onOneServer()->withoutOverlapping(30);
         // backup Timing
         // if (env('ENABLE_AUTO_BACKUP_AND_UPDATE', false)) {
         //     $schedule->command('backup:database', ['true'])->daily()->onOneServer();

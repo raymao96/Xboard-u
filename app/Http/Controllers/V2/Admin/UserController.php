@@ -10,6 +10,8 @@ use App\Http\Requests\Admin\UserUpdate;
 use App\Jobs\SendEmailJob;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\UserLoginLog;
+use App\Support\ClientIp;
 use App\Services\AuthService;
 use App\Services\NodeSyncService;
 use App\Services\Plugin\HookManager;
@@ -285,6 +287,57 @@ class UserController extends Controller
         $user = User::find($request->input('id'))->load('invite_user');
         $user = HookManager::filter('admin.user.detail', $user, $request);
         return $this->success($user);
+    }
+
+    /**
+     * Fetch paginated login logs for a specific user (admin read-only).
+     */
+    public function loginLogs(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|min:1',
+            'page' => 'nullable|integer|min:1',
+            'pageSize' => 'nullable|integer|min:1|max:100',
+            'ip' => 'nullable|string|max:64',
+        ]);
+
+        $page = (int) ($validated['page'] ?? 1);
+        $pageSize = (int) ($validated['pageSize'] ?? 10);
+        $ip = trim((string) ($validated['ip'] ?? ''));
+
+        $query = UserLoginLog::query()
+            ->select([
+                'id',
+                'ip',
+                'ip_subnet',
+                'ip_location',
+                'device_summary',
+                'user_agent',
+                'login_type',
+                'created_at',
+            ])
+            ->where('user_id', (int) $validated['user_id']);
+
+        if ($ip !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $ip);
+            $query->where(function ($subQuery) use ($escaped) {
+                $subQuery->where('ip', 'like', "%{$escaped}%")
+                    ->orWhere('ip_subnet', 'like', "%{$escaped}%");
+            });
+        }
+
+        $locale = ClientIp::resolveLocaleFromRequest($request);
+        $logs = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($pageSize, ['*'], 'page', $page);
+
+        $logs->getCollection()->transform(function (UserLoginLog $log) use ($locale) {
+            $log->ip_location = ClientIp::resolveLocationForLocale($log->ip, $locale, $log->ip_location);
+            return $log;
+        });
+
+        return $this->paginate($logs);
     }
 
     public function setInviteUser(Request $request)

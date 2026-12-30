@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Exceptions\ApiException;
 use App\Models\InviteCode;
 use App\Models\User;
+use App\Models\UserLoginLog;
 use App\Services\CaptchaService;
 use App\Services\Plugin\HookManager;
 use App\Services\UserService;
@@ -214,6 +215,8 @@ class RegisterService
         // 更新最近登录时间
         $user->last_login_at = time();
         $user->save();
+
+        UserLoginLog::record($user->id, $request, UserLoginLog::TYPE_REGISTER);
 
         // 更新IP注册计数
         if ((int) admin_setting('register_limit_by_ip_enable', 0)) {

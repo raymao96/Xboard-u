@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketHiddenUser;
 use App\Models\User;
+use App\Models\UserLoginLog;
 use App\Services\TicketAttachmentService;
 use App\Services\TicketService;
 use App\Support\AdminListQuery;
+use App\Support\ClientIp;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 
@@ -53,6 +55,32 @@ class TicketController extends Controller
         $result = $ticket->toArray();
         $result['messages'] = $this->formatMessagesWithAttachments($ticket->messages);
         $result['user'] = UserController::transformUserData($ticket->user);
+        $locale = ClientIp::resolveLocaleFromRequest($request);
+        if (!empty($ticket->client_ip)) {
+            $result['latest_login'] = [
+                'ip' => $ticket->client_ip,
+                'ip_subnet' => $ticket->client_ip_subnet,
+                'ip_location' => ClientIp::resolveLocationForLocale($ticket->client_ip, $locale, $ticket->client_ip_location),
+                'device_summary' => $ticket->client_device_summary,
+                'created_at' => $ticket->client_ip_recorded_at ?? $ticket->updated_at ?? $ticket->created_at,
+            ];
+        } else {
+            $latestLogin = UserLoginLog::query()
+                ->select(['ip', 'ip_subnet', 'ip_location', 'device_summary', 'created_at'])
+                ->where('user_id', $ticket->user_id)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->first();
+            $result['latest_login'] = $latestLogin
+                ? [
+                    'ip' => $latestLogin->ip,
+                    'ip_subnet' => $latestLogin->ip_subnet,
+                    'ip_location' => ClientIp::resolveLocationForLocale($latestLogin->ip, $locale, $latestLogin->ip_location),
+                    'device_summary' => $latestLogin->device_summary,
+                    'created_at' => $latestLogin->created_at,
+                ]
+                : null;
+        }
 
         return $this->success($result);
     }

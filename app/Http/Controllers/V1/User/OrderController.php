@@ -79,7 +79,8 @@ class OrderController extends Controller
             $user,
             $plan,
             $request->input('period'),
-            $request->input('coupon_code')
+            $request->input('coupon_code'),
+            $request
         );
 
         return $this->success($order->trade_no);
@@ -131,6 +132,12 @@ class OrderController extends Controller
                 throw new ApiException(__('Order amount is invalid'));
             }
             PlanService::validateCheckoutCapacity($order);
+            if (empty($order->client_ip)) {
+                $ipAttributes = Order::captureClientIpAttributes($request);
+                if ($ipAttributes !== []) {
+                    $order->fill($ipAttributes);
+                }
+            }
             if ((int) $order->total_amount === 0) {
                 (new OrderService($order))->confirmZeroPayment();
                 return [$order, null, null];

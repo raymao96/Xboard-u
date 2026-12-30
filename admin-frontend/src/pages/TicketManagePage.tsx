@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,18 +11,21 @@ import {
   ArrowUpDown,
   CheckCircle2,
   Clock,
+  Copy,
   ExternalLink,
   Eye,
   History,
   ImagePlus,
   Loader2,
   Mail,
+  MapPin,
   MessageSquare,
   ReceiptText,
   RefreshCw,
   RotateCcw,
   Search,
   Send,
+  ShieldCheck,
   X,
   XCircle,
 } from 'lucide-react';
@@ -45,6 +48,10 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { UserTicketsDialog } from '@/components/ticket/UserTicketsDialog';
 import {
+  UserLoginLogsDialog,
+  type UserLoginLogsTarget,
+} from '@/components/user/UserLoginLogsDialog';
+import {
   UserTrafficLogsDialog,
   type UserTrafficLogsTarget,
 } from '@/components/user/UserTrafficLogsDialog';
@@ -66,6 +73,13 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { copyText } from '@/lib/clipboard';
+import {
+  formatIpLocation,
+  getIpLocationVersion,
+  preloadIpLocationConverter,
+  subscribeIpLocationReady,
+} from '@/lib/ipLocation';
 import { getPanelSettings } from '@/lib/settings';
 import { formatBytes } from '@/lib/format';
 
@@ -88,7 +102,8 @@ function formatUnixTs(ts?: number | null): string {
 }
 
 export default function TicketManagePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  useSyncExternalStore(subscribeIpLocationReady, getIpLocationVersion);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -111,6 +126,7 @@ export default function TicketManagePage() {
   const [previewAttachment, setPreviewAttachment] = useState<TicketAttachment | null>(null);
   const [closingTarget, setClosingTarget] = useState<TicketRecord | null>(null);
   const [trafficLogsOpen, setTrafficLogsOpen] = useState(false);
+  const [loginLogsOpen, setLoginLogsOpen] = useState(false);
   const [userTicketsOpen, setUserTicketsOpen] = useState(false);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [pendingNavigateUrl, setPendingNavigateUrl] = useState<string | null>(null);
@@ -222,8 +238,14 @@ export default function TicketManagePage() {
   });
 
   const detailQuery = useQuery({
-    queryKey: ['admin-ticket-detail', activeTicketId],
-    queryFn: () => fetchTicketDetail(activeTicketId!),
+    queryKey: ['admin-ticket-detail', activeTicketId, i18n.language],
+    queryFn: async () => {
+      const [ticket] = await Promise.all([
+        fetchTicketDetail(activeTicketId!, i18n.language),
+        preloadIpLocationConverter(i18n.language).catch(() => {}),
+      ]);
+      return ticket;
+    },
     enabled: detailOpen && activeTicketId !== null,
     refetchInterval: (query) =>
       detailOpen && activeTicketId !== null && query.state.data?.status !== TICKET_STATUS_CLOSED ? 5000 : false,
@@ -421,6 +443,34 @@ export default function TicketManagePage() {
         d: Number(detail.user?.d ?? 0),
       }
     : null;
+
+  const loginLogsUser: UserLoginLogsTarget | null = detail
+    ? {
+        id: detail.user?.id || detail.user_id,
+        email: detail.user?.email ?? `#${detail.user_id}`,
+      }
+    : null;
+
+  const latestLogin = detail?.latest_login ?? null;
+  const latestLoginLocation = latestLogin
+    ? formatIpLocation(latestLogin.ip_location, i18n.language)
+    : '';
+  const latestLoginTooltip = latestLogin
+    ? [
+        latestLogin.ip_subnet
+          ? `${t('ticket.loginSubnet')}: ${latestLogin.ip_subnet}`
+          : null,
+        latestLogin.device_summary
+          ? `${t('ticket.loginDevice')}: ${latestLogin.device_summary}`
+          : null,
+        latestLogin.created_at
+          ? `${t('ticket.loginTime')}: ${formatUnixTs(latestLogin.created_at)}`
+          : null,
+        t('ticket.copySourceIp'),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   const handleSendReply = () => {
     const message = replyText.trim();
@@ -881,9 +931,45 @@ export default function TicketManagePage() {
                             </span>
                           </>
                         )}
+                        <span className="text-muted-foreground/40">·</span>
+                        {latestLogin?.ip ? (
+                          <button
+                            type="button"
+                            className="inline-flex min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded px-1 -mx-1 py-0.5 hover:bg-muted hover:text-foreground"
+                            title={latestLoginTooltip}
+                            aria-label={`${t('ticket.sourceIp')}: ${latestLoginLocation ? `${latestLoginLocation} ` : ''}${latestLogin.ip}`}
+                            onClick={() => void copyText(latestLogin.ip)}
+                          >
+                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {latestLoginLocation ? (
+                                <span className="mr-1 font-medium text-foreground">
+                                  {latestLoginLocation}
+                                </span>
+                              ) : null}
+                              <span className="font-mono">{latestLogin.ip}</span>
+                            </span>
+                            <Copy className="h-3 w-3 shrink-0 opacity-60" />
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                            <span>{t('ticket.sourceIp')}: —</span>
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          title={t('ticket.viewLoginLogs')}
+                          aria-label={t('ticket.viewLoginLogs')}
+                          onClick={() => setLoginLogsOpen(true)}
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -981,6 +1067,7 @@ export default function TicketManagePage() {
                     ) : (
                       (detail.messages ?? []).map((msg) => {
                         const isAdmin = Boolean(msg.is_from_admin);
+                        const senderUserId = msg.user_id || detail.user?.id || detail.user_id;
                         return (
                           <div
                             key={msg.id}
@@ -997,7 +1084,9 @@ export default function TicketManagePage() {
                                 <span className="font-medium">
                                   {isAdmin
                                     ? t('ticket.adminSender')
-                                    : detail.user?.email ?? t('ticket.userSender')}
+                                    : senderUserId
+                                      ? t('ticket.userSenderWithId', { id: senderUserId })
+                                      : t('ticket.userSender')}
                                 </span>
                                 <span>·</span>
                                 <span className="font-mono">{formatUnixTs(msg.created_at)}</span>
@@ -1196,6 +1285,12 @@ export default function TicketManagePage() {
         open={trafficLogsOpen}
         onOpenChange={setTrafficLogsOpen}
         user={trafficLogsUser}
+      />
+
+      <UserLoginLogsDialog
+        open={loginLogsOpen}
+        onOpenChange={setLoginLogsOpen}
+        user={loginLogsUser}
       />
 
       <UserTicketsDialog
