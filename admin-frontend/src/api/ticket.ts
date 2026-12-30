@@ -40,6 +40,14 @@ export interface TicketMessageItem {
   attachments?: TicketAttachment[];
 }
 
+export interface TicketLatestLogin {
+  ip: string;
+  ip_subnet: string | null;
+  ip_location: string | null;
+  device_summary: string | null;
+  created_at: number;
+}
+
 export interface TicketRecord {
   id: number;
   user_id: number;
@@ -52,6 +60,7 @@ export interface TicketRecord {
   created_at: number;
   updated_at: number;
   user?: TicketUserInfo | null;
+  latest_login?: TicketLatestLogin | null;
   messages?: TicketMessageItem[];
 }
 
@@ -75,8 +84,11 @@ export async function fetchTickets(payload: {
   };
 }
 
-export async function fetchTicketDetail(id: number): Promise<TicketRecord> {
-  const res = await adminApiRequest<TicketRecord>(`/ticket/fetch?id=${id}`);
+export async function fetchTicketDetail(id: number, lang?: string): Promise<TicketRecord> {
+  const res = await adminApiRequest<TicketRecord>('/ticket/fetch', {
+    method: 'GET',
+    params: lang ? { id, lang } : { id },
+  });
   return res.data;
 }
 

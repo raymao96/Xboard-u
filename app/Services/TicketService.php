@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketMessage;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Services\Plugin\HookManager;
@@ -21,7 +22,7 @@ class TicketService
         $this->attachmentService = $attachmentService ?? app(TicketAttachmentService::class);
     }
 
-    public function reply($ticket, $message, $userId, array $attachments = [], bool $allowReopen = false)
+    public function reply($ticket, $message, $userId, array $attachments = [], bool $allowReopen = false, ?Request $request = null)
     {
         $validatedAttachments = $this->attachmentService->validateFiles($attachments);
         $storedPaths = [];
@@ -53,6 +54,12 @@ class TicketService
                 ? Ticket::REPLY_STATUS_REPLIED
                 : Ticket::REPLY_STATUS_WAITING;
             $ticket->last_reply_user_id = $userId;
+            if (!$isAdmin) {
+                $clientIpAttrs = Ticket::captureClientIpAttributes($request);
+                if ($clientIpAttrs !== []) {
+                    $ticket->fill($clientIpAttrs);
+                }
+            }
             if (!$ticketMessage || !$ticket->save()) {
                 throw new \Exception();
             }
@@ -134,7 +141,7 @@ class TicketService
         }
     }
 
-    public function createTicket($userId, $subject, $level, $message, array $attachments = [])
+    public function createTicket($userId, $subject, $level, $message, array $attachments = [], ?Request $request = null)
     {
         $validatedAttachments = $this->attachmentService->validateFiles($attachments);
         $storedPaths = [];
@@ -145,13 +152,13 @@ class TicketService
                 DB::rollBack();
                 throw new ApiException(__('There are other unresolved tickets'));
             }
-            $ticket = Ticket::create([
+            $ticket = Ticket::create(array_merge([
                 'user_id' => $userId,
                 'subject' => $subject,
                 'level' => $level,
                 'reply_status' => Ticket::REPLY_STATUS_WAITING,
                 'last_reply_user_id' => $userId,
-            ]);
+            ], Ticket::captureClientIpAttributes($request)));
             if (!$ticket) {
                 throw new ApiException(__('Failed to open ticket'));
             }

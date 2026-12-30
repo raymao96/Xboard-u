@@ -307,7 +307,10 @@
       "ticketMustWait": "聯絡單需等待客服回覆",
       "frontendUrlCn": "CN 前端網域",
       "frontendUrlTw": "TW 前端網域",
-      "frontendUrlHint": "用於 TW/CN 網域分流與雙語 Email 連結，未填寫時預設改用網站網址。"
+      "frontendUrlHint": "用於 TW/CN 網域分流與雙語 Email 連結，未填寫時預設改用網站網址。",
+      "trustedFrontProxies": "可信前置反代 IP（每行或逗號分隔）",
+      "trustedFrontProxiesPlaceholder": "203.0.113.10\n203.0.113.0/24",
+      "trustedFrontProxiesHint": "支援單一 IPv4 / IPv6 或 CIDR，會與環境變數 TRUSTED_FRONT_PROXIES 合併使用，儲存後即時生效不需重啟容器。"
     },
     "safe": {
       "securePathHint": "修改後台安全路徑後，需透過新路徑重新存取管理後台。",
@@ -1134,6 +1137,7 @@
     "userOrders": "訂單記錄",
     "userInvites": "邀請記錄",
     "userTrafficLogs": "流量使用記錄",
+    "userLoginLogs": "登入記錄",
     "userTickets": "聯絡單記錄",
     "trafficLogs": {
       "title": "流量使用記錄",
@@ -1154,6 +1158,27 @@
       "nodeCount": "{{count}} 個節點",
       "nodeName": "節點名稱",
       "legacyNode": "舊版彙總"
+    },
+    "loginLogs": {
+      "title": "登入記錄",
+      "subtitle": "#{{id}} · {{email}}",
+      "time": "登入時間",
+      "location": "歸屬地 / ISP",
+      "subnet": "網段",
+      "device": "裝置 / 瀏覽器",
+      "loginType": "登入方式",
+      "ipPlaceholder": "輸入 IP 或網段篩選",
+      "search": "篩選",
+      "reset": "重設",
+      "copyIp": "複製 IP",
+      "empty": "尚無登入記錄",
+      "loadError": "無法載入登入記錄",
+      "retry": "重試",
+      "types": {
+        "password": "密碼登入",
+        "quick_login": "快速登入",
+        "register": "註冊登入"
+      }
     },
     "deleteTitle": "移除用戶",
     "deleteDesc": "確定要永久移除用戶「{{email}}」及其相關資料嗎？",
@@ -1299,6 +1324,7 @@
     "noMessages": "尚無訊息記錄",
     "adminSender": "管理員",
     "userSender": "用戶",
+    "userSenderWithId": "用戶 #{{id}}",
     "userBalance": "餘額",
     "userTraffic": "流量",
     "levels": {
@@ -1321,6 +1347,12 @@
     "unhideUserTickets": "取消隱藏此用戶聯絡單",
     "viewOrders": "訂單記錄",
     "viewTrafficLogs": "流量記錄",
+    "viewLoginLogs": "登入記錄",
+    "sourceIp": "來源 IP",
+    "copySourceIp": "點擊複製來源 IP",
+    "loginSubnet": "網段",
+    "loginDevice": "裝置",
+    "loginTime": "記錄時間",
     "userTickets": "聯絡單記錄",
     "currentTicket": "目前聯絡單",
     "userTicketsTitle": "過往聯絡單",

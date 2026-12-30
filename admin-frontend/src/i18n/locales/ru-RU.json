@@ -307,7 +307,10 @@
       "ticketMustWait": "Ожидать ответа поддержки в тикетах",
       "frontendUrlCn": "URL фронтенда CN",
       "frontendUrlTw": "URL фронтенда TW",
-      "frontendUrlHint": "Используется для разделения доменов TW/CN и двуязычных ссылок в письмах. Если пусто — берется App URL."
+      "frontendUrlHint": "Используется для разделения доменов TW/CN и двуязычных ссылок в письмах. Если пусто — берется App URL.",
+      "trustedFrontProxies": "Доверенные входные прокси IP (по одному в строке или через запятую)",
+      "trustedFrontProxiesPlaceholder": "203.0.113.10\n203.0.113.0/24",
+      "trustedFrontProxiesHint": "Поддерживаются одиночные IPv4 / IPv6 и CIDR. Объединяется с TRUSTED_FRONT_PROXIES из .env и применяется сразу без перезапуска."
     },
     "safe": {
       "securePathHint": "После смены пути администратора обновите страницу по новому адресу.",
@@ -1144,6 +1147,7 @@
     "userOrders": "История заказов",
     "userInvites": "История приглашений",
     "userTrafficLogs": "История трафика",
+    "userLoginLogs": "Журнал входов",
     "userTickets": "История тикетов",
     "trafficLogs": {
       "title": "История использования трафика",
@@ -1164,6 +1168,27 @@
       "nodeCount": "Узлов: {{count}}",
       "nodeName": "Узел",
       "legacyNode": "История (общая)"
+    },
+    "loginLogs": {
+      "title": "Журнал входов",
+      "subtitle": "#{{id}} · {{email}}",
+      "time": "Время входа",
+      "location": "Регион / провайдер",
+      "subnet": "Подсеть",
+      "device": "Устройство / браузер",
+      "loginType": "Способ",
+      "ipPlaceholder": "Фильтр по IP или подсети",
+      "search": "Фильтр",
+      "reset": "Сбросить",
+      "copyIp": "Копировать IP",
+      "empty": "Записи о входах отсутствуют",
+      "loadError": "Не удалось загрузить журнал входов",
+      "retry": "Повторить",
+      "types": {
+        "password": "Пароль",
+        "quick_login": "Быстрый вход",
+        "register": "Регистрация"
+      }
     },
     "deleteTitle": "Удалить пользователя",
     "deleteDesc": "Удалить пользователя «{{email}}»?",
@@ -1309,6 +1334,7 @@
     "noMessages": "Сообщений пока нет",
     "adminSender": "Администратор",
     "userSender": "Пользователь",
+    "userSenderWithId": "Пользователь #{{id}}",
     "userBalance": "Баланс",
     "userTraffic": "Трафик",
     "levels": {
@@ -1331,6 +1357,12 @@
     "unhideUserTickets": "Показать тикеты пользователя",
     "viewOrders": "История заказов",
     "viewTrafficLogs": "Логи трафика",
+    "viewLoginLogs": "Логи входа",
+    "sourceIp": "IP-адрес",
+    "copySourceIp": "Нажмите, чтобы скопировать IP",
+    "loginSubnet": "Подсеть",
+    "loginDevice": "Устройство",
+    "loginTime": "Записано",
     "userTickets": "История тикетов",
     "currentTicket": "Текущий",
     "userTicketsTitle": "История тикетов",

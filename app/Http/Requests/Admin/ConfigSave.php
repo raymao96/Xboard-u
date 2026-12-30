@@ -30,6 +30,7 @@ class ConfigSave extends FormRequest
         'app_url' => 'nullable|url',
         'frontend_url_cn' => 'nullable|url',
         'frontend_url_tw' => 'nullable|url',
+        'trusted_front_proxies' => 'nullable|string',
         'subscribe_url' => 'nullable',
         'try_out_enable' => '',
         'try_out_plan_id' => 'integer',
@@ -123,7 +124,19 @@ class ConfigSave extends FormRequest
      */
     public function rules()
     {
-        return self::RULES;
+        $rules = self::RULES;
+        $rules['trusted_front_proxies'] = [
+            'nullable',
+            'string',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                $invalid = \App\Support\ClientIp::findInvalidProxyEntries($value);
+                if ($invalid !== []) {
+                    $fail('可信前置反代 IP 格式不正確：' . implode(', ', $invalid));
+                }
+            },
+        ];
+
+        return $rules;
     }
 
     public function messages()

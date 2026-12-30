@@ -51,7 +51,8 @@ class TicketController extends Controller
             $request->input('subject'),
             $request->input('level'),
             $request->input('message'),
-            $attachments
+            $attachments,
+            $request
         );
         HookManager::call('ticket.create.after', $ticket);
         return $this->success(true);
@@ -87,7 +88,9 @@ class TicketController extends Controller
                 $ticket,
                 $message,
                 $request->user()->id,
-                $attachments
+                $attachments,
+                false,
+                $request
             )
         ) {
             return $this->fail([400, __('Ticket reply failed')]);
@@ -152,7 +155,9 @@ class TicketController extends Controller
                 $request->user()->id,
                 $subject,
                 2,
-                $message
+                $message,
+                [],
+                $request
             );
         } catch (\Exception $e) {
             throw $e;

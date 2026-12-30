@@ -307,7 +307,10 @@
       "ticketMustWait": "工单需等待客服回复",
       "frontendUrlCn": "CN 前端网址",
       "frontendUrlTw": "TW 前端网址",
-      "frontendUrlHint": "用于 TW/CN 域名分流与双语邮件链接，留空时回退至站点 URL。"
+      "frontendUrlHint": "用于 TW/CN 域名分流与双语邮件链接，留空时回退至站点 URL。",
+      "trustedFrontProxies": "可信前置反代 IP（每行或逗号分隔）",
+      "trustedFrontProxiesPlaceholder": "203.0.113.10\n203.0.113.0/24",
+      "trustedFrontProxiesHint": "支持单个 IPv4 / IPv6 或 CIDR，会与环境变量 TRUSTED_FRONT_PROXIES 合并使用，保存后即时生效无需重启容器。"
     },
     "safe": {
       "securePathHint": "修改后台安全路径后，需通过新路径重新访问管理后台。",
@@ -1144,6 +1147,7 @@
     "userOrders": "订单记录",
     "userInvites": "邀请记录",
     "userTrafficLogs": "流量使用记录",
+    "userLoginLogs": "登录日志",
     "userTickets": "工单记录",
     "trafficLogs": {
       "title": "流量使用记录",
@@ -1164,6 +1168,27 @@
       "nodeCount": "{{count}} 个节点",
       "nodeName": "节点名称",
       "legacyNode": "历史汇总"
+    },
+    "loginLogs": {
+      "title": "登录日志",
+      "subtitle": "#{{id}} · {{email}}",
+      "time": "登录时间",
+      "location": "归属地 / ISP",
+      "subnet": "网段",
+      "device": "设备 / 浏览器",
+      "loginType": "登录方式",
+      "ipPlaceholder": "输入 IP 或网段筛选",
+      "search": "筛选",
+      "reset": "重置",
+      "copyIp": "复制 IP",
+      "empty": "暂无登录日志",
+      "loadError": "无法加载登录日志",
+      "retry": "重试",
+      "types": {
+        "password": "密码登录",
+        "quick_login": "快速登录",
+        "register": "注册登录"
+      }
     },
     "deleteTitle": "删除用户",
     "deleteDesc": "确定要永久删除用户「{{email}}」及其关联数据吗？",
@@ -1309,6 +1334,7 @@
     "noMessages": "暂无消息记录",
     "adminSender": "管理员",
     "userSender": "用户",
+    "userSenderWithId": "用户 #{{id}}",
     "userBalance": "余额",
     "userTraffic": "流量",
     "levels": {
@@ -1331,6 +1357,12 @@
     "unhideUserTickets": "取消隐藏用户工单",
     "viewOrders": "订单记录",
     "viewTrafficLogs": "流量记录",
+    "viewLoginLogs": "登录日志",
+    "sourceIp": "来源 IP",
+    "copySourceIp": "点击复制来源 IP",
+    "loginSubnet": "网段",
+    "loginDevice": "设备",
+    "loginTime": "记录时间",
     "userTickets": "工单记录",
     "currentTicket": "当前工单",
     "userTicketsTitle": "过往工单",

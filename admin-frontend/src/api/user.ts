@@ -209,3 +209,46 @@ export async function fetchUserInfoById(id: number): Promise<UserRecord> {
   });
   return res.data;
 }
+
+export type UserLoginType = 'password' | 'quick_login' | 'register';
+
+export interface UserLoginLogItem {
+  id: number;
+  ip: string;
+  ip_subnet: string | null;
+  ip_location: string | null;
+  device_summary: string | null;
+  user_agent: string | null;
+  login_type: UserLoginType | string;
+  created_at: number;
+}
+
+function isUserLoginLogItem(item: unknown): item is UserLoginLogItem {
+  if (!item || typeof item !== 'object') return false;
+  const record = item as Record<string, unknown>;
+  return (
+    typeof record.id === 'number' &&
+    typeof record.ip === 'string' &&
+    typeof record.login_type === 'string' &&
+    typeof record.created_at === 'number'
+  );
+}
+
+/** Fetch paginated login logs for a specific user from admin endpoint. */
+export async function fetchUserLoginLogs(params: {
+  user_id: number;
+  page: number;
+  pageSize: number;
+  ip?: string;
+  lang?: string;
+}): Promise<{ data: UserLoginLogItem[]; total: number }> {
+  const res = await adminApiRequest<unknown[]>('/user/loginLogs', {
+    method: 'GET',
+    params,
+  });
+  const rows = Array.isArray(res.data) ? res.data.filter(isUserLoginLogItem) : [];
+  return {
+    data: rows,
+    total: typeof res.total === 'number' ? res.total : rows.length,
+  };
+}

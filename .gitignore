@@ -40,3 +40,4 @@ compose.split.yaml
 /user-frontend/.env.local
 /public/assets/admin/
 /theme/Xboard/assets/
+/storage/app/geoip/*.mmdb

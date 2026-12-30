@@ -307,7 +307,10 @@
       "ticketMustWait": "Wait for Staff Reply on Tickets",
       "frontendUrlCn": "CN Frontend URL",
       "frontendUrlTw": "TW Frontend URL",
-      "frontendUrlHint": "Used for TW/CN domain routing and bilingual email links. Falls back to App URL when empty."
+      "frontendUrlHint": "Used for TW/CN domain routing and bilingual email links. Falls back to App URL when empty.",
+      "trustedFrontProxies": "Trusted Front Proxy IPs (one per line or comma-separated)",
+      "trustedFrontProxiesPlaceholder": "203.0.113.10\n203.0.113.0/24",
+      "trustedFrontProxiesHint": "Supports single IPv4 / IPv6 or CIDR entries. Merged with TRUSTED_FRONT_PROXIES from .env and takes effect immediately without restarting."
     },
     "safe": {
       "securePathHint": "After changing the admin path, reload the panel using the new path.",
@@ -1144,6 +1147,7 @@
     "userOrders": "Order History",
     "userInvites": "Invite History",
     "userTrafficLogs": "Traffic Usage Logs",
+    "userLoginLogs": "Login Logs",
     "userTickets": "Ticket History",
     "trafficLogs": {
       "title": "Traffic Usage Logs",
@@ -1164,6 +1168,27 @@
       "nodeCount": "{{count}} nodes",
       "nodeName": "Node",
       "legacyNode": "Legacy summary"
+    },
+    "loginLogs": {
+      "title": "Login Logs",
+      "subtitle": "#{{id}} · {{email}}",
+      "time": "Login Time",
+      "location": "Region / ISP",
+      "subnet": "Subnet",
+      "device": "Device / Browser",
+      "loginType": "Method",
+      "ipPlaceholder": "Filter by IP or subnet",
+      "search": "Filter",
+      "reset": "Reset",
+      "copyIp": "Copy IP",
+      "empty": "No login logs yet",
+      "loadError": "Unable to load login logs",
+      "retry": "Retry",
+      "types": {
+        "password": "Password",
+        "quick_login": "Quick Login",
+        "register": "Register"
+      }
     },
     "deleteTitle": "Delete User",
     "deleteDesc": "Permanently delete user \"{{email}}\" and their data?",
@@ -1309,6 +1334,7 @@
     "noMessages": "No messages yet",
     "adminSender": "Admin",
     "userSender": "User",
+    "userSenderWithId": "User #{{id}}",
     "userBalance": "Balance",
     "userTraffic": "Traffic",
     "levels": {
@@ -1331,6 +1357,12 @@
     "unhideUserTickets": "Unhide user tickets",
     "viewOrders": "Order History",
     "viewTrafficLogs": "Traffic Logs",
+    "viewLoginLogs": "Login Logs",
+    "sourceIp": "Source IP",
+    "copySourceIp": "Click to copy source IP",
+    "loginSubnet": "Subnet",
+    "loginDevice": "Device",
+    "loginTime": "Recorded",
     "userTickets": "Ticket History",
     "currentTicket": "Current",
     "userTicketsTitle": "Past Tickets",

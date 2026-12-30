@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import zhTW from '@/i18n/locales/zh-TW.json';
+import { preloadIpLocationConverter } from '@/lib/ipLocation';
 
 export const SUPPORTED_LANGUAGES = ['zh-TW', 'zh-CN', 'en-US', 'ru-RU'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -51,6 +52,12 @@ void i18n.use(initReactI18next).init({
 if (initialLanguage !== 'zh-TW') {
   void changeAppLanguage(initialLanguage);
 }
+
+void preloadIpLocationConverter(initialLanguage).catch(() => {});
+
+i18n.on('languageChanged', (lng) => {
+  void preloadIpLocationConverter(lng).catch(() => {});
+});
 
 export async function changeAppLanguage(lang: SupportedLanguage): Promise<void> {
   try {
