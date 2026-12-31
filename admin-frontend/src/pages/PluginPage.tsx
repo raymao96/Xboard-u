@@ -1,9 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePluginNavigation } from '@/plugins/PluginNavigation';
 import { PluginRecords } from '@/plugins/PluginRecords';
+
+const PluginChart = lazy(() => import('@/plugins/PluginChart'));
 
 export default function PluginPage() {
   const { t } = useTranslation();
@@ -42,9 +45,13 @@ export default function PluginPage() {
           {t('plugin.issue.' + issue)}
         </p>
       ))}
-      {page?.list && (
+      {page?.list && (page.chart ? (
+        <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+          <PluginChart key={code + '/' + path + JSON.stringify(page.chart)} code={code} path={path} url={page.list} spec={page.chart} />
+        </Suspense>
+      ) : (
         <PluginRecords key={code + '/' + path + JSON.stringify(page)} code={code} page={page} url={page.list} />
-      )}
+      ))}
     </div>
   );
 }

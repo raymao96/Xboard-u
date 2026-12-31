@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { x25519 } from '@noble/curves/ed25519.js';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CircleHelp, Dices, KeyRound, Loader2, RotateCcw, RotateCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleHelp, Dices, KeyRound, Loader2, Radar, RotateCcw, RotateCw, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { ApiError } from '@/lib/api';
 import {
   generateEchKey,
+  probeRealityDest,
+  type RealityDestProbeResult,
   type ServerProtocolType,
   type TargetKernel,
 } from '@/api/serverNode';
@@ -88,6 +91,21 @@ export function ProtocolFields({
   const { t } = useTranslation();
   const [echPublicName, setEchPublicName] = useState('ech.example.com');
   const [generatingEch, setGeneratingEch] = useState(false);
+  const [probingDest, setProbingDest] = useState(false);
+  const [probeResult, setProbeResult] = useState<RealityDestProbeResult | null>(null);
+
+  const tlsMode = Number(settings.tls ?? (protocol === 'trojan' ? 1 : 0));
+  const reality = (settings.reality_settings as Record<string, unknown> | undefined) ?? {};
+  const pendingProbe = useRef<AbortController | null>(null);
+
+  useLayoutEffect(() => {
+    setProbeResult(null);
+    setProbingDest(false);
+    return () => {
+      pendingProbe.current?.abort();
+      pendingProbe.current = null;
+    };
+  }, [protocol, side, tlsMode, reality.dest, reality.server_name, reality.server_port]);
 
   const kernel: TargetKernel = inferTargetKernel(protocol, settings);
   const hasTransport = PROTOCOL_MAP[protocol]?.supportsTransport ?? false;
@@ -277,10 +295,72 @@ export function ProtocolFields({
   };
 
   const renderRealitySettings = () => {
-    const reality = (settings.reality_settings as Record<string, unknown> | undefined) ?? {};
+    const handleProbeRealityDest = async () => {
+      if (pendingProbe.current) return;
+      setProbeResult(null);
+      const dest = String(reality.dest ?? '').trim();
+      const serverName = String(reality.server_name ?? '').trim();
+      const rawPort = String(reality.server_port ?? '').trim();
+      if (!dest && !serverName) {
+        toast.error(t('serverNode.realityProbeInputRequired'));
+        return;
+      }
+      const controller = new AbortController();
+      pendingProbe.current = controller;
+      setProbingDest(true);
+      try {
+        const result = await probeRealityDest({
+          dest: dest || undefined,
+          server_name: serverName || undefined,
+          server_port: rawPort ? Number(rawPort) : undefined,
+        }, controller.signal);
+        if (!controller.signal.aborted) setProbeResult(result);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          toast.error(error instanceof ApiError ? error.message : t('http.unknownError'));
+        }
+      } finally {
+        if (pendingProbe.current === controller) {
+          pendingProbe.current = null;
+          setProbingDest(false);
+        }
+      }
+    };
+
+    const statusStyles = {
+      usable: {
+        card: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+        title: 'text-emerald-700 dark:text-emerald-300',
+        icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+      },
+      warning: {
+        card: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+        title: 'text-amber-800 dark:text-amber-300',
+        icon: <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />,
+      },
+      unusable: {
+        card: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+        title: 'text-rose-700 dark:text-rose-300',
+        icon: <XCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />,
+      },
+    } as const;
+
+    const currentStatus = probeResult ? statusStyles[probeResult.status] : null;
+    const certSummary = probeResult?.cert_subject
+      ? (probeResult.cert_issuer
+        ? `${probeResult.cert_subject} (${probeResult.cert_issuer})`
+        : probeResult.cert_subject)
+      : '—';
+
     return (
       <div className="space-y-3.5 rounded-lg border bg-[var(--xb-panel)] p-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+        <div
+          className={
+            side !== 'client'
+              ? 'grid grid-cols-1 items-end gap-4 sm:grid-cols-[1fr_0.75fr_1.45fr]'
+              : 'grid grid-cols-1 items-end gap-4 sm:grid-cols-2'
+          }
+        >
           <div className="space-y-1.5">
             <Label className="text-sm text-muted-foreground">SNI (server_name)</Label>
             <Input
@@ -321,16 +401,106 @@ export function ProtocolFields({
           </div>
           {side !== 'client' && (
             <div className="space-y-1.5">
-              <Label className="text-sm text-muted-foreground">Dest</Label>
-              <Input
-                className="h-10 font-mono text-sm"
-                value={String(reality.dest ?? '')}
-                onChange={(e) => patchNested('reality_settings', { dest: e.target.value })}
-                placeholder="www.apple.com:443"
-              />
+              <div className="flex items-center gap-1.5">
+                <Label className="text-sm text-muted-foreground">Dest</Label>
+                <Tooltip delayDuration={150}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t('serverNode.realityDestProbeHint')}
+                      className="inline-flex cursor-help items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <CircleHelp className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="top"
+                    align="start"
+                    className="z-[60] max-w-xs border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md"
+                  >
+                    {t('serverNode.realityDestProbeHint')}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  className="h-10 min-w-0 flex-1 font-mono text-sm"
+                  value={String(reality.dest ?? '')}
+                  onChange={(e) => patchNested('reality_settings', { dest: e.target.value })}
+                  placeholder="www.apple.com:443"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 shrink-0 px-3 text-xs"
+                  disabled={probingDest}
+                  onClick={handleProbeRealityDest}
+                >
+                  {probingDest ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Radar className="h-3.5 w-3.5" />
+                  )}
+                  {probingDest
+                    ? t('serverNode.probingRealityDest')
+                    : t('serverNode.probeRealityDest')}
+                </Button>
+              </div>
             </div>
           )}
         </div>
+        {side !== 'client' && probeResult && currentStatus && (
+          <div className={`rounded-lg border p-3.5 text-xs ${currentStatus.card}`}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex shrink-0 items-center gap-2">
+                {currentStatus.icon}
+                <span className={`font-semibold ${currentStatus.title}`}>
+                  {t(`serverNode.realityProbeStatus.${probeResult.status}`)}
+                </span>
+              </div>
+              <span className="order-last min-w-0 basis-full wrap-anywhere font-mono text-[11px] opacity-80 sm:order-none sm:flex-1">
+                {probeResult.target}
+              </span>
+              <button
+                type="button"
+                aria-label={t('common.close')}
+                onClick={() => setProbeResult(null)}
+                className="ml-auto shrink-0 rounded-sm p-0.5 opacity-70 transition-opacity hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {(probeResult.tls_version || probeResult.cert_subject) && (
+              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12px]">
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.sni')}:</dt>
+                <dd className="break-all font-mono text-foreground">{probeResult.sni || '—'}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.tls')}:</dt>
+                <dd className="font-mono text-foreground">{probeResult.tls_version || '—'}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.alpn')}:</dt>
+                <dd className="font-mono text-foreground">{probeResult.alpn || '—'}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.keyExchange')}:</dt>
+                <dd className="font-mono text-foreground">{probeResult.key_exchange || '—'}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.cert')}:</dt>
+                <dd className="break-all text-foreground">{certSummary}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.validTo')}:</dt>
+                <dd className="font-mono text-foreground">{probeResult.cert_valid_to || '—'}</dd>
+                <dt className="text-muted-foreground">{t('serverNode.realityProbeFields.certChain')}:</dt>
+                <dd className="font-mono text-foreground">
+                  {probeResult.cert_chain_bytes !== null ? `${probeResult.cert_chain_bytes} B` : '—'}
+                </dd>
+              </dl>
+            )}
+            {probeResult.issues.length > 0 && (
+              <ul className="mt-2.5 space-y-1 border-t border-current/15 pt-2 text-[11px]">
+                {probeResult.issues.map((code) => (
+                  <li key={code} className="leading-relaxed">
+                    • {t(`serverNode.realityProbeIssues.${code}`, { defaultValue: code })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <KeyPairRow
           label={t('serverNode.generateRealityKeys')}
           onGenerate={side === 'client' ? undefined : (public_key, private_key) =>
@@ -459,7 +629,6 @@ export function ProtocolFields({
     );
   };
 
-  const tlsMode = Number(settings.tls ?? (protocol === 'trojan' ? 1 : 0));
   const vlessFlow = String(settings.flow ?? '');
   const isDeprecatedFlow =
     vlessFlow === 'xtls-rprx-direct' || vlessFlow === 'xtls-rprx-splice';

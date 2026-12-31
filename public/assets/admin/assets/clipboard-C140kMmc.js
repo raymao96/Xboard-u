@@ -1,0 +1,1 @@
+import{t,aw as a}from"./index-CZsB4Z7y.js";async function c(o){try{return await navigator.clipboard.writeText(o),t.success(a.t("common.copied")),!0}catch{return t.error(a.t("common.copyFailed")),!1}}export{c};

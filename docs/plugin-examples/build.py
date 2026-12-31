@@ -1,4 +1,4 @@
-"""Build the three portable examples with Python 3, without changing the source tree."""
+"""Build portable example ZIPs with Python 3, without changing the source tree."""
 import hashlib
 import json
 from pathlib import Path
@@ -48,6 +48,6 @@ if __name__ == "__main__":
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
     hashes = [package(output, "TicketMarker"), package(output, "NoticeCategory"),
-              package(output, "NoticeCategory", upgrade=True)]
+              package(output, "NoticeCategory", upgrade=True), package(output, "TrafficTrend")]
     (output / "SHA256SUMS").write_bytes(("\n".join(hashes) + "\n").encode("utf-8"))
     print(*hashes, sep="\n")

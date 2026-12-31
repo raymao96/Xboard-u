@@ -47,7 +47,7 @@ class UpdateService
     private function formatVersionLabel(string $version): string
     {
         if ($version === '') {
-            return 'v2.5.2';
+            return 'v2.5.3';
         }
 
         if (preg_match('/^\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/', $version) === 1) {

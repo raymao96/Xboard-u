@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Utils\Helper;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\Console\Input\ArgvInput;
 
@@ -25,7 +29,63 @@ class RouteServiceProvider extends ServiceProvider
     public function boot()
     {
         // HTTPS scheme is forced per-request via middleware (Octane-safe).
+        $this->configureRateLimiting();
         parent::boot();
+    }
+
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('subscribe', function (Request $request) {
+            $ipEnabled = (bool) admin_setting('subscribe_limit_by_ip_enable', 0);
+            $tokenEnabled = (bool) admin_setting('subscribe_limit_by_token_enable', 0);
+
+            if (!$ipEnabled && !$tokenEnabled) {
+                return Limit::none();
+            }
+
+            $tooManyResponse = static function (Request $request, array $headers) {
+                return response('Too Many Requests', 429, array_merge($headers, [
+                    'Content-Type' => 'text/plain; charset=utf-8',
+                    'Cache-Control' => 'private, no-store',
+                    'Vary' => 'User-Agent',
+                ]));
+            };
+
+            $limits = [];
+
+            if ($tokenEnabled) {
+                $routeToken = $request->route('token');
+                $rawToken = $routeToken !== null ? $routeToken : $request->query('token');
+                $validToken = ($rawToken !== null && $rawToken !== '')
+                    ? Helper::validateSubscriptionToken($rawToken)
+                    : null;
+
+                if ($validToken !== null) {
+                    $tokenCount = max(1, (int) admin_setting('subscribe_limit_token_count', 15));
+                    $tokenExpire = max(1, (int) admin_setting('subscribe_limit_token_expire', 1));
+                    $tokenLimit = Limit::perMinutes($tokenExpire, $tokenCount)
+                        ->by('sub:tok:' . hash('sha256', strtolower($validToken)))
+                        ->response($tooManyResponse);
+
+                    // Laravel charges limits in order. Check the token first, but when
+                    // both limits apply, charge it only if the IP gate also admitted the request.
+                    if ($ipEnabled) {
+                        $tokenLimit->after(static fn () => true);
+                    }
+                    $limits[] = $tokenLimit;
+                }
+            }
+
+            if ($ipEnabled) {
+                $ipCount = max(1, (int) admin_setting('subscribe_limit_ip_count', 60));
+                $ipExpire = max(1, (int) admin_setting('subscribe_limit_ip_expire', 1));
+                $limits[] = Limit::perMinutes($ipExpire, $ipCount)
+                    ->by('sub:ip:' . (string) ($request->ip() ?: 'unknown'))
+                    ->response($tooManyResponse);
+            }
+
+            return $limits !== [] ? $limits : Limit::none();
+        });
     }
 
     /**

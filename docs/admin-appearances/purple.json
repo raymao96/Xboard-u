@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "purple",
+  "name": "紫罗兰",
+  "light": {
+    "primary": "#7C3AED",
+    "primary-foreground": "#FFFFFF"
+  },
+  "dark": {
+    "primary": "#A78BFA",
+    "primary-foreground": "#1E1B4B"
+  }
+}

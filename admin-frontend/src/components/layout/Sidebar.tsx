@@ -170,7 +170,7 @@ function SidebarContent({
       )
       ? `v${normalizedVersion}`
       : normalizedVersion
-    : 'v2.5.2';
+    : 'v2.5.3';
   const compactVersion = displayVersion.replace(/\s+\([^)]+\)$/, '');
   const setMobileOpen = useUiStore((s) => s.setMobileSidebarOpen);
 

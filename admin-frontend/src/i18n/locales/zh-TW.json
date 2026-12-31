@@ -100,7 +100,7 @@
   "auth": {
     "signIn": {
       "title": "管理員登入",
-      "description": "請輸入您的管理員 Email 與密碼登入面板",
+      "description": "請輸入您的管理員 Email 與密碼登入管理後台",
       "email": "Email 位址",
       "emailPlaceholder": "admin@example.com",
       "password": "密碼",
@@ -247,8 +247,8 @@
       "order_handle": "訂單付款後非同步開通、續訂與結算",
       "node_sync": "節點用戶與設定變更同步（高優先級）",
       "send_telegram": "Telegram Bot 通知推播",
-      "send_email": "即時單發 Email（驗證碼、重置密碼等）",
-      "send_email_mass": "批次群發 Email（與即時 Email 隔離）",
+      "send_email": "即時單發郵件（驗證碼、重置密碼等）",
+      "send_email_mass": "批次群發郵件（與即時郵件隔離）",
       "traffic_fetch": "節點回報的用戶原始流量非同步扣減",
       "traffic_batch": "按批次處理節點回報的流量，更新用戶用量與流量統計",
       "stat": "節點與用戶維度流量統計彙總",
@@ -256,7 +256,7 @@
     }
   },
   "config": {
-    "subtitle": "管理網站基礎參數、安全防護、訂閱規則、範本、Email 及通知管道",
+    "subtitle": "管理網站基礎參數、安全防護、訂閱規則、範本、郵件及通知管道",
     "templateState": {
       "default": "使用預設範本",
       "custom": "使用自訂範本",
@@ -265,18 +265,18 @@
       "pending": "目前為空，儲存後將恢復隨包預設範本"
     },
     "subscribeTemplateDesc": "訂閱範本可用多種變數 $ 進行設定，詳細說明文件：<guide>訂閱範本變數指南</guide>。",
-    "mailTemplatesTitle": "Email 範本管理",
-    "mailTemplatesDesc": "自訂驗證碼、網站通知、到期提醒、流量提醒及 Email 登入範本",
+    "mailTemplatesTitle": "郵件範本管理",
+    "mailTemplatesDesc": "自訂驗證碼、網站通知、到期提醒、流量提醒及郵件登入範本",
     "mailCustomized": "已自訂",
     "mailDefault": "系統預設",
     "mailEditorDesc": "使用 {{變數名}} 插入動態變數，可切換預覽實際 HTML 渲染效果",
-    "mailSubject": "Email 主旨",
+    "mailSubject": "郵件主旨",
     "requiredVars": "必填變數",
     "optionalVars": "選填變數",
     "testSend": "測試寄送",
-    "mailTestSent": "已送出測試 Email 請求",
+    "mailTestSent": "已送出測試郵件請求",
     "resetDefault": "恢復預設",
-    "resetDefaultConfirm": "確定要放棄自訂內容並恢復為系統預設 Email 範本嗎？",
+    "resetDefaultConfirm": "確定要放棄自訂內容並恢復為系統預設郵件範本嗎？",
     "mailTemplateResetSuccess": "已恢復預設範本",
     "webhookSuccess": "已設定 Webhook",
     "tabs": {
@@ -287,7 +287,7 @@
       "invite": "邀請與獎金",
       "frontend": "個人化",
       "server": "節點通訊",
-      "email": "Email 設定",
+      "email": "郵件設定",
       "telegram": "Telegram",
       "app": "用戶端 APP"
     },
@@ -307,7 +307,7 @@
       "ticketMustWait": "聯絡單需等待客服回覆",
       "frontendUrlCn": "CN 前端網域",
       "frontendUrlTw": "TW 前端網域",
-      "frontendUrlHint": "用於 TW/CN 網域分流與雙語 Email 連結，未填寫時預設改用網站網址。",
+      "frontendUrlHint": "用於 TW/CN 網域分流與雙語郵件連結，未填寫時預設改用網站網址。",
       "trustedFrontProxies": "可信前置反代 IP（每行或逗號分隔）",
       "trustedFrontProxiesPlaceholder": "203.0.113.10\n203.0.113.0/24",
       "trustedFrontProxiesHint": "支援單一 IPv4 / IPv6 或 CIDR，會與環境變數 TRUSTED_FRONT_PROXIES 合併使用，儲存後即時生效不需重啟容器。"
@@ -324,6 +324,8 @@
       "captchaEnable": "開啟人機驗證",
       "registerIpLimit": "限制單 IP 註冊頻率",
       "passwordLimit": "限制密碼錯誤嘗試次數",
+      "subscribeIpLimit": "限制單 IP 取得訂閱頻率",
+      "subscribeTokenLimit": "限制單 Token 取得訂閱頻率",
       "limitCount": "允許次數",
       "limitExpireMin": "冷卻時間（分鐘）"
     },
@@ -384,7 +386,7 @@
       "fromAddress": "寄件者位址",
       "username": "SMTP 使用者名稱",
       "password": "SMTP 密碼",
-      "remindMail": "啟用提醒 Email"
+      "remindMail": "啟用提醒郵件"
     },
     "telegram": {
       "enable": "啟用 Telegram 機器人",
@@ -428,6 +430,15 @@
     "types": {
       "feature": "功能",
       "payment": "付款方式"
+    },
+    "chart": {
+      "tooManyDates": "請選擇 90 天以內的日期範圍。",
+      "tooManyGroups": "分類數量超過 90 組，請先於外掛內彙總或篩選資料。",
+      "incomplete": "圖表資料不完整，請重新整理後再試。",
+      "invalid": "圖表資料格式有誤，請檢查外掛回傳的欄位。",
+      "offline": "目前已離線，恢復連線後請重新整理圖表。",
+      "failed": "無法載入圖表，請重新整理後再試。",
+      "gaps": "所選區間內有 {{days}} 天無資料，圖表已自動留白。"
     },
     "subtitle": "管理功能外掛與付款外掛的安裝、啟停、升級及參數設定",
     "upload": "上傳外掛 (.zip)",
@@ -493,6 +504,33 @@
     "deleteTitle": "移除主題",
     "deleteDesc": "確定要移除主題「{{name}}」嗎？"
   },
+  "appearance": {
+    "userTab": "用戶前台主題",
+    "adminTab": "管理後台主題",
+    "temporary": "目前暫時套用預設外觀，網站設定未變動；可於「管理後台主題」切換其他外觀。",
+    "subtitle": "自訂登入頁與管理後台外觀，不影響各管理員的淺色／深色模式偏好。",
+    "default": "系統預設",
+    "builtIn": "使用後台內建的配色、字體、圓角與陰影。",
+    "upload": "上傳主題 (.json)",
+    "restore": "恢復預設",
+    "light": "淺色",
+    "dark": "深色",
+    "primary": "主色",
+    "background": "背景",
+    "sidebar": "側邊欄",
+    "card": "卡片",
+    "inherit": "沿用內建配色",
+    "partial": "虛線色塊將沿用內建配色",
+    "activated": "已套用管理後台主題",
+    "inUse": "目前套用中",
+    "unknown": "無法確認儲存結果，請確認最新列表後再試。",
+    "invalid": "已隔離異常主題（{{ids}}），請檢查備份檔案。",
+    "missing": "目前套用的主題無法使用，重新載入時將改回內建外觀。請改選其他主題或恢復預設。",
+    "offline": "目前已離線，恢復連線後請重新整理主題列表。",
+    "savedOffline": "已儲存，恢復連線後將重新整理列表。",
+    "savedError": "已儲存，但無法更新列表，請手動重新整理。",
+    "readError": "無法載入管理後台主題，請重新整理後再試。"
+  },
   "error": {
     "404": {
       "title": "頁面不存在",
@@ -504,7 +542,7 @@
     },
     "503": {
       "title": "服務維護中",
-      "description": "面板正在維護或升級，請稍後重新整理。"
+      "description": "系統正在維護或升級，請稍後重新整理。"
     }
   },
   "table": {
@@ -598,7 +636,7 @@
     "installCommandHint": "在目標 Linux 伺服器（支援 systemd 與 Alpine OpenRC）以 root 權限執行：",
     "token": "通訊 Token",
     "tokenTitle": "機器 Token",
-    "tokenHint": "用於 xboard-node-u 與面板建立雙向驗證連線。",
+    "tokenHint": "用於 xboard-node-u 與主站建立雙向驗證連線。",
     "resetToken": "重置 Token",
     "tokenResetSuccess": "Token 已重置",
     "resetTokenTitle": "重置機器 Token",
@@ -757,6 +795,41 @@
     "vlessEncryption": "VLESS 額外加密",
     "generateRealityKeys": "隨機產生 Reality 金鑰對",
     "realityHandshakePortHint": "不填預設 443，Dest 未指定連接埠時才生效",
+    "realityDestProbeHint": "檢測由系統伺服器發起，結果僅供參考，不保證實際節點可連線",
+    "probeRealityDest": "檢測",
+    "probingRealityDest": "檢測中...",
+    "realityProbeInputRequired": "請先輸入 Dest 或 SNI",
+    "realityProbeStatus": {
+      "usable": "可用",
+      "warning": "有警告",
+      "unusable": "不可用"
+    },
+    "realityProbeFields": {
+      "sni": "使用 SNI",
+      "tls": "TLS",
+      "alpn": "ALPN",
+      "keyExchange": "金鑰交換",
+      "cert": "憑證",
+      "validTo": "憑證到期日",
+      "certChain": "憑證鏈"
+    },
+    "realityProbeIssues": {
+      "private_address": "僅支援檢測公開網路目標，本機或內部網路目標請改於節點主機驗證",
+      "resolved_private_address": "網域解析到非公開或保留 IP（例如內部網路 DNS 或代理 Fake-IP），已被安全策略攔截",
+      "dns_failed": "無法解析網域",
+      "timeout": "連線或 TLS 握手逾時",
+      "connect_failed": "無法連線至目標位址或連接埠",
+      "handshake_failed": "無法完成 TLS 握手",
+      "tls_not_1_3": "目標未啟用 TLS 1.3",
+      "alpn_not_h2": "目標未啟用 h2（ALPN），建議改選支援 HTTP/2 的網站",
+      "key_exchange_not_x25519": "金鑰交換未使用 X25519",
+      "cert_expired": "目標憑證已過期",
+      "cert_not_yet_valid": "目標憑證尚未生效",
+      "cert_not_verified": "未驗證憑證鏈，無法確認目標憑證是否受信任",
+      "cert_untrusted": "目標憑證鏈不受系統信任",
+      "sni_mismatch": "目前 SNI 與目標憑證網域不符",
+      "sni_missing": "未指定 SNI（目前目標為 IP 位址）"
+    },
     "generateVlessKeys": "隨機產生 VLESS ENC 金鑰對",
     "keyGenerationFailed": "無法產生金鑰，請再試一次",
     "randomShortId": "隨機產生",
@@ -1113,7 +1186,7 @@
     "addCondition": "新增條件",
     "resetFilters": "重設",
     "applyFilters": "套用篩選",
-    "sendMailScope": "寄送 Email",
+    "sendMailScope": "寄送郵件",
     "exportCsvScope": "匯出 CSV",
     "banScope": "批次停權",
     "scopes": {
@@ -1208,11 +1281,11 @@
     "remarks": "備註",
     "generateCount": "批次產生數量",
     "generateCountPlaceholder": "選填（1-500，將自動匯出 CSV）",
-    "sendMailTitle": "寄送 Email",
-    "mailValidation": "請輸入 Email 主旨與內文",
-    "mailSubject": "Email 主旨",
-    "mailContent": "Email 內容",
-    "mailSent": "Email 已加入寄送佇列",
+    "sendMailTitle": "寄送郵件",
+    "mailValidation": "請輸入郵件主旨與內文",
+    "mailSubject": "郵件主旨",
+    "mailContent": "郵件內容",
+    "mailSent": "郵件已加入寄送佇列",
     "banTitle": "停權用戶",
     "banConfirmDesc": "確定要批次停權{{scope}}嗎？",
     "resetTrafficDesc": "確定將「{{email}}」的已用流量歸零嗎？"

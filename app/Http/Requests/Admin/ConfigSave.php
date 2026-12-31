@@ -107,6 +107,12 @@ class ConfigSave extends FormRequest
         'password_limit_enable' => 'boolean',
         'password_limit_count' => 'integer',
         'password_limit_expire' => 'integer',
+        'subscribe_limit_by_ip_enable' => 'boolean',
+        'subscribe_limit_ip_count' => 'integer|min:1|max:100000',
+        'subscribe_limit_ip_expire' => 'integer|min:1|max:1440',
+        'subscribe_limit_by_token_enable' => 'boolean',
+        'subscribe_limit_token_count' => 'integer|min:1|max:100000',
+        'subscribe_limit_token_expire' => 'integer|min:1|max:1440',
         'default_remind_expire' => 'boolean',
         'default_remind_traffic' => 'boolean',
         'subscribe_template_singbox' => 'nullable|string',
@@ -157,7 +163,19 @@ class ConfigSave extends FormRequest
             'captcha_type.in' => '人机验证类型只能选择 recaptcha、turnstile 或 recaptcha-v3',
             'recaptcha_v3_score_threshold.numeric' => 'reCAPTCHA v3 分数阈值必须为数字',
             'recaptcha_v3_score_threshold.min' => 'reCAPTCHA v3 分数阈值不能小于0',
-            'recaptcha_v3_score_threshold.max' => 'reCAPTCHA v3 分数阈值不能大于1'
+            'recaptcha_v3_score_threshold.max' => 'reCAPTCHA v3 分数阈值不能大于1',
+            'subscribe_limit_ip_count.integer' => __('单 IP 订阅允许次数必须为整数'),
+            'subscribe_limit_ip_count.min' => __('单 IP 订阅允许次数不能小于1'),
+            'subscribe_limit_ip_count.max' => __('单 IP 订阅允许次数不能大于100000'),
+            'subscribe_limit_ip_expire.integer' => __('单 IP 订阅冷却时间必须为整数'),
+            'subscribe_limit_ip_expire.min' => __('单 IP 订阅冷却时间不能小于1分钟'),
+            'subscribe_limit_ip_expire.max' => __('单 IP 订阅冷却时间不能大于1440分钟'),
+            'subscribe_limit_token_count.integer' => __('单 Token 订阅允许次数必须为整数'),
+            'subscribe_limit_token_count.min' => __('单 Token 订阅允许次数不能小于1'),
+            'subscribe_limit_token_count.max' => __('单 Token 订阅允许次数不能大于100000'),
+            'subscribe_limit_token_expire.integer' => __('单 Token 订阅冷却时间必须为整数'),
+            'subscribe_limit_token_expire.min' => __('单 Token 订阅冷却时间不能小于1分钟'),
+            'subscribe_limit_token_expire.max' => __('单 Token 订阅冷却时间不能大于1440分钟'),
         ];
     }
 }

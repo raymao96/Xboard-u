@@ -10,6 +10,7 @@ export interface DateRangeValue {
 }
 
 interface CalendarBaseProps {
+  today?: Date;
   className?: string;
   numberOfMonths?: 1 | 2;
   defaultMonth?: Date;
@@ -261,7 +262,7 @@ export function Calendar(props: CalendarProps) {
     setViewMonth(base.getMonth());
   };
 
-  const today = new Date();
+  const today = props.today ?? new Date();
 
   const handleDayClick = (date: Date) => {
     if (props.mode === 'single') {

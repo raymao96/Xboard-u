@@ -14,7 +14,7 @@ class ClientRoute
         ], function ($router) {
             // Client
             $router->get('/subscribe', [ClientController::class, 'subscribe'])
-                ->middleware(['subscription.headers', 'client'])
+                ->middleware(['subscription.headers', 'throttle:subscribe', 'client'])
                 ->name('client.subscribe.legacy');
 
             $router->group([

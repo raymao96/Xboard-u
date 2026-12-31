@@ -31,7 +31,7 @@ class ForkUpdateTest extends TestCase
 
         $service = new UpdateService();
         $version = $service->getCurrentVersion();
-        $this->assertMatchesRegularExpression('/^v2\.5\.2(?: \([0-9a-f]{7}\))?$/', $version);
+        $this->assertMatchesRegularExpression('/^v2\.5\.3(?: \([0-9a-f]{7}\))?$/', $version);
         $this->assertSame($version, $service->checkForUpdates()['current_version']);
         $this->assertStringNotContainsString('20261124', $version);
         $this->assertStringNotContainsString('2.3.0-xboard-u', $version);

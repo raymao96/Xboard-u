@@ -325,7 +325,9 @@
       "registerIpLimit": "Register IP Rate Limit",
       "passwordLimit": "Password Attempt Limit",
       "limitCount": "Max Attempts",
-      "limitExpireMin": "Window (minutes)"
+      "limitExpireMin": "Window (minutes)",
+      "subscribeIpLimit": "Subscription IP Rate Limit",
+      "subscribeTokenLimit": "Subscription Token Rate Limit"
     },
     "subscribe": {
       "subscribePath": "Subscribe Path Prefix",
@@ -429,6 +431,15 @@
       "feature": "Feature",
       "payment": "Payment"
     },
+    "chart": {
+      "tooManyDates": "Choose a valid range of up to 90 days.",
+      "tooManyGroups": "Over 90 categories. Group or filter the data in the plugin first.",
+      "incomplete": "Chart data is incomplete. Refresh to try again.",
+      "invalid": "Invalid chart data. Check the fields returned by the plugin.",
+      "offline": "You are offline. Reconnect and refresh the chart.",
+      "failed": "Could not load the chart. Refresh to try again.",
+      "gaps": "Days without records are shown as gaps ({{days}})."
+    },
     "listError": "Could not load plugins. Refresh the list to try again.",
     "configError": "Configuration is incomplete. Refresh before saving.",
     "offline": "You are offline. Confirm the action manually after reconnecting.",
@@ -477,6 +488,33 @@
     "uninstallDesc": "Uninstall plugin \"{{name}}\"? This rolls back its database migrations and may permanently delete data. Back up the data first.",
     "deleteTitle": "Delete Plugin",
     "deleteDesc": "Permanently delete plugin \"{{name}}\" files?"
+  },
+  "appearance": {
+    "userTab": "User themes",
+    "adminTab": "Admin themes",
+    "temporary": "Temporarily using the default appearance. Your site settings are unchanged. Choose a theme under Admin themes.",
+    "subtitle": "Style the login page and admin panel without changing anyone’s light or dark mode.",
+    "default": "System default",
+    "builtIn": "Use the original colors, fonts, corners and shadows.",
+    "upload": "Upload theme (.json)",
+    "restore": "Restore default",
+    "light": "Light",
+    "dark": "Dark",
+    "primary": "Primary",
+    "background": "Background",
+    "sidebar": "Sidebar",
+    "card": "Card",
+    "inherit": "Built-in colors",
+    "partial": "Dashed swatches use built-in colors",
+    "activated": "Admin theme applied",
+    "inUse": "Active on this site",
+    "unknown": "Could not confirm the change. Check the latest list before trying again.",
+    "invalid": "Invalid themes have been isolated ({{ids}}). Check your backup.",
+    "missing": "The selected theme is unavailable. Reloading uses the built-in style. Choose another theme or restore the default.",
+    "offline": "You are offline. Reconnect and refresh the list.",
+    "savedOffline": "Saved. Waiting for a connection to refresh the list.",
+    "savedError": "Saved, but the list could not be updated. Refresh the list.",
+    "readError": "Cannot load admin themes. Refresh to try again."
   },
   "themePage": {
     "subtitle": "Switch, configure and upload user portal themes",
@@ -768,6 +806,41 @@
     "vlessEncryption": "VLESS Extra Encryption",
     "generateRealityKeys": "Generate Reality key pair",
     "realityHandshakePortHint": "Default 443; used when Dest has no port",
+    "realityDestProbeHint": "Probing runs from the panel server for reference only and does not guarantee reachability from the node.",
+    "probeRealityDest": "Probe",
+    "probingRealityDest": "Probing...",
+    "realityProbeInputRequired": "Enter Dest or SNI first",
+    "realityProbeStatus": {
+      "usable": "Usable",
+      "warning": "Warning",
+      "unusable": "Unusable"
+    },
+    "realityProbeFields": {
+      "sni": "SNI Used",
+      "tls": "TLS",
+      "alpn": "ALPN",
+      "keyExchange": "Key Exchange",
+      "cert": "Certificate",
+      "validTo": "Valid Until",
+      "certChain": "Cert Chain"
+    },
+    "realityProbeIssues": {
+      "private_address": "Panel probing only allows public targets. Verify local/private targets on the node itself.",
+      "resolved_private_address": "Domain resolved to a non-public or reserved IP (e.g. private DNS or proxy Fake-IP) and was blocked.",
+      "dns_failed": "DNS resolution failed",
+      "timeout": "Connection or TLS handshake timed out",
+      "connect_failed": "Failed to connect to target address or port",
+      "handshake_failed": "TLS handshake failed",
+      "tls_not_1_3": "Target did not negotiate TLS 1.3",
+      "alpn_not_h2": "Target did not negotiate h2 (ALPN); HTTP/2 is recommended",
+      "key_exchange_not_x25519": "Key exchange does not use X25519",
+      "cert_expired": "Target certificate has expired",
+      "cert_not_yet_valid": "Target certificate is not yet valid",
+      "cert_not_verified": "Certificate chain not verified. Trust could not be determined.",
+      "cert_untrusted": "Target certificate chain is not trusted",
+      "sni_mismatch": "Current SNI does not match the certificate domains",
+      "sni_missing": "No SNI specified (target is an IP address)"
+    },
     "generateVlessKeys": "Generate VLESS ENC key pair",
     "keyGenerationFailed": "Could not generate the key pair. Please try again.",
     "randomShortId": "Random",
