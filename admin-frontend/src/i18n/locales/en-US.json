@@ -198,6 +198,7 @@
     "yesterday": "Yesterday",
     "last7d": "7 Days",
     "last30d": "30 Days",
+    "last90d": "Last 90 days",
     "customRange": "Custom",
     "thisMonth": "This Month",
     "metricPaidTotal": "Revenue",
@@ -438,7 +439,9 @@
       "invalid": "Invalid chart data. Check the fields returned by the plugin.",
       "offline": "You are offline. Reconnect and refresh the chart.",
       "failed": "Could not load the chart. Refresh to try again.",
-      "gaps": "Days without records are shown as gaps ({{days}})."
+      "gaps": "Days without records are shown as gaps ({{days}}).",
+      "filterAll": "All",
+      "filterFailed": "Could not load filter options. Showing all data."
     },
     "listError": "Could not load plugins. Refresh the list to try again.",
     "configError": "Configuration is incomplete. Refresh before saving.",

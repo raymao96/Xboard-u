@@ -1,0 +1,44 @@
+{
+  "name": "流量趨勢統計",
+  "code": "traffic_trend",
+  "version": "1.0.0",
+  "description": "每日檢視各節點回報的上傳、下載與總流量",
+  "author": "Xboard-u",
+  "type": "feature",
+  "config": {},
+  "admin_menus": [
+    {
+      "id": "traffic",
+      "path": "traffic",
+      "title": "流量趨勢",
+      "icon": "file-text"
+    }
+  ],
+  "admin_crud": {
+    "traffic": {
+      "title": "流量趨勢",
+      "description": "依系統時區每日彙總各節點回報的流量，今日資料統計至目前為止。",
+      "api": {
+        "list": "/plugin/traffic_trend/daily"
+      },
+      "columns": [
+        { "key": "date", "title": "日期", "type": "string" },
+        { "key": "upload", "title": "上傳流量", "type": "number" },
+        { "key": "download", "title": "下載流量", "type": "number" },
+        { "key": "total", "title": "總流量", "type": "number" }
+      ],
+      "chart": {
+        "type": "line",
+        "x_axis": "date",
+        "series": ["upload", "download", "total"],
+        "unit": "bytes",
+        "date_range": true,
+        "filter": {
+          "param": "server_id",
+          "options_api": "/plugin/traffic_trend/servers",
+          "all_label": "全部節點"
+        }
+      }
+    }
+  }
+}

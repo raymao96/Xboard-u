@@ -198,6 +198,7 @@
     "yesterday": "昨天",
     "last7d": "近 7 天",
     "last30d": "近 30 天",
+    "last90d": "近 90 天",
     "customRange": "自定义",
     "thisMonth": "本月",
     "metricPaidTotal": "收入金额",
@@ -438,7 +439,9 @@
       "invalid": "图表数据格式无效，请检查插件返回的字段。",
       "offline": "网络已断开，请联网后刷新图表。",
       "failed": "图表加载失败，请刷新重试。",
-      "gaps": "所选范围内有 {{days}} 天无记录，图中已留空。"
+      "gaps": "所选范围内有 {{days}} 天无记录，图中已留空。",
+      "filterAll": "全部",
+      "filterFailed": "无法加载筛选选项，当前仍显示全部数据。"
     },
     "listError": "插件列表加载失败，请重新读取。",
     "configError": "配置未完整加载，请刷新后再保存。",

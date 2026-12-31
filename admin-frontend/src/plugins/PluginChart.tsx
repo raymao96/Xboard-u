@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { fetchPluginRecords } from '@/api/pluginCrud';
+import { fetchPluginFilterOptions, fetchPluginRecords } from '@/api/pluginCrud';
 import { DateRangePicker } from '@/components/shared/DateTimePicker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { formatBytes, formatCurrency } from '@/lib/format';
@@ -16,6 +17,7 @@ import {
 } from './chart';
 
 const palette = ['#3b82f6', '#0d9488', '#e58b25', '#a855f7', '#f43f5e', '#06b6d4'];
+const allFilterValue = '__all__';
 
 function KeyDot({ index }: { index: number }) {
   return <span className="size-2.5 shrink-0 rounded-full" style={{ background: palette[index % palette.length] }} />;
@@ -98,11 +100,29 @@ interface Props {
 export default function PluginChart({ code, path, url, spec }: Props) {
   const { t } = useTranslation();
   const { timezone } = getPanelSettings();
-  const preset = (kind: 7 | 30 | 'month') => chartRange(timezone, kind);
+  const preset = (kind: 7 | 30 | 90 | 'month') => chartRange(timezone, kind);
   const [range, setRange] = useState(() => spec.dateRange ? preset(30) : undefined);
-  const request = chartRequest(range);
+  const [filterValue, setFilterValue] = useState(allFilterValue);
+  const filter = spec.filter;
+  const allLabel = filter?.allLabel ?? t('plugin.chart.filterAll');
+  const filterQuery = useQuery({
+    queryKey: ['plugin-crud', code, filter?.optionsApi ?? null, 'filter-options'] as const,
+    enabled: !!filter,
+    retry: false,
+    queryFn: ({ signal }) => fetchPluginFilterOptions(filter!.optionsApi, signal),
+  });
+  const selectedOption = filterValue === allFilterValue
+    ? undefined
+    : filterQuery.data?.find((option) => option.value === filterValue);
+  const selectedLabel = filterValue === allFilterValue
+    ? allLabel
+    : (selectedOption?.label ?? filterValue);
+  const activeFilter = filter && filterValue !== allFilterValue
+    ? { param: filter.param, value: filterValue }
+    : undefined;
+  const request = chartRequest(range, activeFilter);
   const query = useQuery({
-    queryKey: chartKey(code, url, path, request?.params),
+    queryKey: chartKey(code, url, path, request?.params, filter?.param),
     enabled: !!request,
     retry: false,
     queryFn: ({ signal }) => fetchPluginRecords(url, request!.params, signal),
@@ -130,13 +150,45 @@ export default function PluginChart({ code, path, url, spec }: Props) {
     <Card>
       <CardContent className="space-y-5 p-4 text-sm sm:p-6 [&_[role=alert]]:text-destructive">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {range && <DateRangePicker value={range} onChange={setRange} quickRange={preset} className="max-w-full" />}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {range && <DateRangePicker value={range} onChange={setRange} quickRange={preset} showLast90d className="max-w-full" />}
+            {filter && (
+              <Select value={filterValue} onValueChange={setFilterValue}>
+                <SelectTrigger
+                  className="w-full min-w-[220px] max-w-full sm:w-auto sm:min-w-[260px] sm:max-w-[400px]"
+                  aria-label={allLabel}
+                  title={selectedLabel}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-w-[calc(100vw-2rem)]">
+                  <SelectItem value={allFilterValue}>{allLabel}</SelectItem>
+                  {(filterQuery.data ?? []).map((option) => (
+                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
           <Button size="sm" variant="outline" className="ml-auto" onClick={() => void query.refetch()}
             disabled={!request || query.isFetching}>
             <RefreshCw className={query.isFetching ? 'animate-spin' : undefined} />
             {t('common.refresh')}
           </Button>
         </div>
+        {filter && filterQuery.isError && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 text-xs">
+            <span>
+              {filterQuery.error instanceof ApiError
+                ? filterQuery.error.message
+                : t('plugin.chart.filterFailed')}
+            </span>
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
+              onClick={() => void filterQuery.refetch()} disabled={filterQuery.isFetching}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        )}
         {body()}
       </CardContent>
     </Card>

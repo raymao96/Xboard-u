@@ -291,7 +291,8 @@ export function DatePicker({
 }
 
 interface DateRangePickerProps {
-  quickRange?: (preset: 7 | 30 | 'month') => { from: Date; to: Date };
+  quickRange?: (preset: 7 | 30 | 90 | 'month') => { from: Date; to: Date };
+  showLast90d?: boolean;
   value: { from: Date; to: Date };
   onChange: (value: { from: Date; to: Date }) => void;
   placeholder?: string;
@@ -304,6 +305,7 @@ interface DateRangePickerProps {
 
 export function DateRangePicker({
   quickRange,
+  showLast90d = false,
   value,
   onChange,
   placeholder,
@@ -338,7 +340,7 @@ export function DateRangePicker({
       : `${formatYmd(draft.from)} → ...`
     : t('common.datePicker.selectDateRange');
 
-  const applyPreset = (preset: 7 | 30 | 'month') => {
+  const applyPreset = (preset: 7 | 30 | 90 | 'month') => {
     if (quickRange) {
       onChange(quickRange(preset));
     } else {
@@ -395,7 +397,7 @@ export function DateRangePicker({
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-3 py-2 text-xs">
           <span className="font-mono text-muted-foreground">{draftLabel}</span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               type="button"
               variant="outline"
@@ -414,6 +416,17 @@ export function DateRangePicker({
             >
               {t('dashboard.last30d')}
             </Button>
+            {showLast90d && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => applyPreset(90)}
+              >
+                {t('dashboard.last90d')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

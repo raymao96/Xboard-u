@@ -33,14 +33,14 @@ function PluginLink({ item, collapsed, onNavigate }: {
       title={duplicate ? item.name : item.description}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center rounded-md transition-colors',
-        collapsed ? 'mx-auto h-9 w-9 justify-center' : 'gap-2.5 px-2.5 py-1.5 text-sm',
+        'flex items-center transition-colors',
+        collapsed ? 'mx-auto h-9 w-9 justify-center rounded-md' : 'gap-2.5 rounded-lg px-3 py-2 text-sm',
         active
           ? 'bg-primary text-primary-foreground font-medium shadow-xs'
           : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" />
+      <Icon className={cn('shrink-0', collapsed ? 'h-4 w-4' : 'h-[17px] w-[17px]')} />
       {!collapsed && <span className="truncate">{item.title}</span>}
       {!collapsed && label && <span className="ml-auto max-w-[45%] truncate text-xs">{label}</span>}
     </Link>
