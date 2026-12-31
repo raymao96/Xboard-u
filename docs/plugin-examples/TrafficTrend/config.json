@@ -1,0 +1,39 @@
+{
+  "name": "流量趋势统计",
+  "code": "traffic_trend",
+  "version": "1.0.0",
+  "description": "按日查看各节点已上报的上传、下载与总流量",
+  "author": "Example",
+  "type": "feature",
+  "config": {},
+  "admin_menus": [
+    {
+      "id": "traffic",
+      "path": "traffic",
+      "title": "流量趋势",
+      "icon": "file-text"
+    }
+  ],
+  "admin_crud": {
+    "traffic": {
+      "title": "流量趋势",
+      "description": "按面板统计日汇总各节点已上报的流量，今天的数据截至当前。",
+      "api": {
+        "list": "/plugin/traffic_trend/daily"
+      },
+      "columns": [
+        { "key": "date", "title": "日期", "type": "string" },
+        { "key": "upload", "title": "上传流量", "type": "number" },
+        { "key": "download", "title": "下载流量", "type": "number" },
+        { "key": "total", "title": "总流量", "type": "number" }
+      ],
+      "chart": {
+        "type": "line",
+        "x_axis": "date",
+        "series": ["upload", "download", "total"],
+        "unit": "bytes",
+        "date_range": true
+      }
+    }
+  }
+}

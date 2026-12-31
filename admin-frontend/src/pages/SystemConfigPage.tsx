@@ -239,6 +239,12 @@ export default function SystemConfigPage() {
       register_limit_expire: Number(sf.register_limit_expire ?? 60),
       password_limit_count: Number(sf.password_limit_count ?? 5),
       password_limit_expire: Number(sf.password_limit_expire ?? 60),
+      subscribe_limit_by_ip_enable: Boolean(sf.subscribe_limit_by_ip_enable),
+      subscribe_limit_ip_count: Number(sf.subscribe_limit_ip_count ?? 60),
+      subscribe_limit_ip_expire: Number(sf.subscribe_limit_ip_expire ?? 1),
+      subscribe_limit_by_token_enable: Boolean(sf.subscribe_limit_by_token_enable),
+      subscribe_limit_token_count: Number(sf.subscribe_limit_token_count ?? 15),
+      subscribe_limit_token_expire: Number(sf.subscribe_limit_token_expire ?? 1),
     });
   };
 
@@ -737,6 +743,90 @@ export default function SystemConfigPage() {
                         onChange={(e) =>
                           updateSection('safe', {
                             password_limit_expire: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-3 rounded-lg border p-3">
+                  <SwitchRow
+                    id="safe-sub-ip-limit"
+                    label={t('config.safe.subscribeIpLimit')}
+                    checked={Boolean(form.safe.subscribe_limit_by_ip_enable)}
+                    onCheckedChange={(v) =>
+                      updateSection('safe', { subscribe_limit_by_ip_enable: v })
+                    }
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('config.safe.limitCount')}</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={100000}
+                        value={form.safe.subscribe_limit_ip_count ?? 60}
+                        onChange={(e) =>
+                          updateSection('safe', {
+                            subscribe_limit_ip_count: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('config.safe.limitExpireMin')}</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={form.safe.subscribe_limit_ip_expire ?? 1}
+                        onChange={(e) =>
+                          updateSection('safe', {
+                            subscribe_limit_ip_expire: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-lg border p-3">
+                  <SwitchRow
+                    id="safe-sub-token-limit"
+                    label={t('config.safe.subscribeTokenLimit')}
+                    checked={Boolean(form.safe.subscribe_limit_by_token_enable)}
+                    onCheckedChange={(v) =>
+                      updateSection('safe', { subscribe_limit_by_token_enable: v })
+                    }
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('config.safe.limitCount')}</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={100000}
+                        value={form.safe.subscribe_limit_token_count ?? 15}
+                        onChange={(e) =>
+                          updateSection('safe', {
+                            subscribe_limit_token_count: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('config.safe.limitExpireMin')}</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={form.safe.subscribe_limit_token_expire ?? 1}
+                        onChange={(e) =>
+                          updateSection('safe', {
+                            subscribe_limit_token_expire: Number(e.target.value),
                           })
                         }
                       />

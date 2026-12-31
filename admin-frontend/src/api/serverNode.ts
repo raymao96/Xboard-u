@@ -236,3 +236,36 @@ export async function generateEchKey(
   );
   return res.data;
 }
+
+export interface RealityDestProbeResult {
+  status: 'usable' | 'warning' | 'unusable';
+  target: string;
+  sni: string | null;
+  tls_version: string | null;
+  alpn: string | null;
+  key_exchange: string | null;
+  cert_subject: string | null;
+  cert_issuer: string | null;
+  cert_valid_to: string | null;
+  cert_chain_bytes: number | null;
+  cert_verified: boolean | null;
+  sni_matched: boolean | null;
+  issues: string[];
+}
+
+export async function probeRealityDest(payload: {
+  dest?: string;
+  server_name?: string;
+  server_port?: string | number;
+}, signal?: AbortSignal): Promise<RealityDestProbeResult> {
+  const res = await adminApiRequest<RealityDestProbeResult>(
+    '/server/manage/probeRealityDest',
+    {
+      method: 'POST',
+      body: payload,
+      signal,
+      silentError: true,
+    },
+  );
+  return res.data;
+}

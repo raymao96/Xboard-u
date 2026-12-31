@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\ServerSave;
 use App\Models\Server;
 use App\Models\ServerGroup;
 use App\Services\ServerService;
+use App\Support\RealityDestProber;
 use App\Support\ServerCertificate;
 use App\Support\ServerTransport;
 use Illuminate\Http\Request;
@@ -448,5 +449,29 @@ class ManageController extends Controller
             'key' => $keyPem,
             'config' => $configPem,
         ]);
+    }
+
+    /**
+     * Probe a Reality dest target from the panel server.
+     */
+    public function probeRealityDest(Request $request, RealityDestProber $prober)
+    {
+        $validated = $request->validate([
+            'dest' => 'nullable|string|max:255',
+            'server_name' => 'nullable|string|max:255',
+            'server_port' => 'nullable|integer|min:1|max:65535',
+        ]);
+
+        try {
+            $result = $prober->probe(
+                $validated['dest'] ?? null,
+                $validated['server_name'] ?? null,
+                $validated['server_port'] ?? null,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return $this->fail([422, $e->getMessage()]);
+        }
+
+        return $this->success($result);
     }
 }

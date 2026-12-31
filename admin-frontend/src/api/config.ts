@@ -41,6 +41,12 @@ export interface ConfigMappings {
     password_limit_enable: boolean;
     password_limit_count: number;
     password_limit_expire: number;
+    subscribe_limit_by_ip_enable: boolean;
+    subscribe_limit_ip_count: number;
+    subscribe_limit_ip_expire: number;
+    subscribe_limit_by_token_enable: boolean;
+    subscribe_limit_token_count: number;
+    subscribe_limit_token_expire: number;
   };
   subscribe: {
     plan_change_enable: boolean;

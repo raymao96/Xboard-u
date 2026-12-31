@@ -73,3 +73,55 @@ export async function deleteTheme(name: string): Promise<boolean> {
   });
   return res.data;
 }
+
+export const appearancesKey = ['admin-appearances'] as const;
+export type Swatches = Partial<Record<'primary' | 'background' | 'sidebar' | 'card', string>>;
+
+export interface AppearanceCard {
+  id: string;
+  name?: string;
+  version?: string;
+  author?: string;
+  description?: string;
+  light?: Swatches;
+  dark?: Swatches;
+}
+
+export interface AppearanceList {
+  active: string | null;
+  themes: AppearanceCard[];
+  invalid: string[];
+  // Local flag on the old snapshot until the first successful read after a write.
+  saved?: boolean;
+}
+
+export type AppearanceAction =
+  | { kind: 'upload'; file: File }
+  | { kind: 'activate' | 'delete'; id: string };
+
+export async function getAppearances(signal: AbortSignal) {
+  const { data } = await adminApiRequest<AppearanceList>('/theme/appearance', { signal, silentError: true });
+  if (!Array.isArray(data?.themes) || !Array.isArray(data.invalid)) throw new Error('Invalid appearance list');
+  return data;
+}
+
+export async function writeAppearance(action: AppearanceAction) {
+  const body = action.kind === 'upload' ? new FormData() : { id: action.id };
+  if (body instanceof FormData && action.kind === 'upload') body.append('file', action.file);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30_000);
+  try {
+    const { data } = await adminApiRequest<true | { active: string; css: string }>(
+      '/theme/appearance/' + action.kind,
+      { method: 'POST', body, signal: controller.signal, silentError: true },
+    );
+    if (action.kind === 'activate') {
+      if (data !== true && data?.active === action.id && typeof data.css === 'string') return data;
+    } else if (data === true) {
+      return null;
+    }
+    throw new Error('Unconfirmed appearance change');
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}

@@ -220,6 +220,12 @@ class ConfigController extends Controller
                 'password_limit_enable' => (bool) admin_setting('password_limit_enable', 1),
                 'password_limit_count' => admin_setting('password_limit_count', 5),
                 'password_limit_expire' => admin_setting('password_limit_expire', 60),
+                'subscribe_limit_by_ip_enable' => (bool) admin_setting('subscribe_limit_by_ip_enable', 0),
+                'subscribe_limit_ip_count' => (int) admin_setting('subscribe_limit_ip_count', 60),
+                'subscribe_limit_ip_expire' => (int) admin_setting('subscribe_limit_ip_expire', 1),
+                'subscribe_limit_by_token_enable' => (bool) admin_setting('subscribe_limit_by_token_enable', 0),
+                'subscribe_limit_token_count' => (int) admin_setting('subscribe_limit_token_count', 15),
+                'subscribe_limit_token_expire' => (int) admin_setting('subscribe_limit_token_expire', 1),
                 // 保持向后兼容
                 'recaptcha_enable' => (bool) admin_setting('captcha_enable', 0)
             ],

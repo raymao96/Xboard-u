@@ -291,6 +291,7 @@ export function DatePicker({
 }
 
 interface DateRangePickerProps {
+  quickRange?: (preset: 7 | 30 | 'month') => { from: Date; to: Date };
   value: { from: Date; to: Date };
   onChange: (value: { from: Date; to: Date }) => void;
   placeholder?: string;
@@ -302,6 +303,7 @@ interface DateRangePickerProps {
 }
 
 export function DateRangePicker({
+  quickRange,
   value,
   onChange,
   placeholder,
@@ -336,17 +338,16 @@ export function DateRangePicker({
       : `${formatYmd(draft.from)} → ...`
     : t('common.datePicker.selectDateRange');
 
-  const applyQuickDays = (days: number) => {
-    const to = new Date();
-    const from = new Date(to.getTime() - (days - 1) * 86_400_000);
-    onChange({ from, to });
-    setOpen(false);
-  };
-
-  const applyThisMonth = () => {
-    const to = new Date();
-    const from = new Date(to.getFullYear(), to.getMonth(), 1);
-    onChange({ from, to });
+  const applyPreset = (preset: 7 | 30 | 'month') => {
+    if (quickRange) {
+      onChange(quickRange(preset));
+    } else {
+      const to = new Date();
+      const from = preset === 'month'
+        ? new Date(to.getFullYear(), to.getMonth(), 1)
+        : new Date(to.getTime() - (preset - 1) * 86_400_000);
+      onChange({ from, to });
+    }
     setOpen(false);
   };
 
@@ -374,9 +375,13 @@ export function DateRangePicker({
           <span className="truncate">{label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="end">
+      <PopoverContent
+        className={cn('w-auto p-0', quickRange && 'max-h-[var(--radix-popover-content-available-height)] max-w-[calc(100vw-1rem)] overflow-auto')}
+        align="end"
+      >
         <Calendar
           mode="range"
+          today={open ? quickRange?.(7).to : undefined}
           numberOfMonths={2}
           defaultMonth={value.from}
           selected={draft}
@@ -396,7 +401,7 @@ export function DateRangePicker({
               variant="outline"
               size="sm"
               className="h-7 px-2 text-xs"
-              onClick={() => applyQuickDays(7)}
+              onClick={() => applyPreset(7)}
             >
               {t('dashboard.last7d')}
             </Button>
@@ -405,7 +410,7 @@ export function DateRangePicker({
               variant="outline"
               size="sm"
               className="h-7 px-2 text-xs"
-              onClick={() => applyQuickDays(30)}
+              onClick={() => applyPreset(30)}
             >
               {t('dashboard.last30d')}
             </Button>
@@ -414,7 +419,7 @@ export function DateRangePicker({
               variant="outline"
               size="sm"
               className="h-7 px-2 text-xs"
-              onClick={applyThisMonth}
+              onClick={() => applyPreset('month')}
             >
               {t('dashboard.thisMonth')}
             </Button>

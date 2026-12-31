@@ -9,7 +9,7 @@
     "build:public": "tsc -b && vite build --outDir ../public/assets/admin --emptyOutDir",
     "typecheck": "tsc --noEmit",
     "test:node-versions": "node --experimental-strip-types --test tests/node-versions.test.mjs",
-    "test:plugins": "node --experimental-strip-types --test tests/plugin-contract.test.mjs tests/plugin-cache.test.mjs",
+    "test:plugins": "node --experimental-strip-types --test tests/plugin-contract.test.mjs tests/plugin-cache.test.mjs tests/plugin-chart.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -100,7 +100,7 @@
   "auth": {
     "signIn": {
       "title": "管理員登入",
-      "description": "請輸入您的管理員 Email 與密碼登入面板",
+      "description": "請輸入您的管理員 Email 與密碼登入管理後台",
       "email": "Email 位址",
       "emailPlaceholder": "admin@example.com",
       "password": "密碼",
@@ -324,6 +324,8 @@
       "captchaEnable": "開啟人機驗證",
       "registerIpLimit": "限制單 IP 註冊頻率",
       "passwordLimit": "限制密碼錯誤嘗試次數",
+      "subscribeIpLimit": "限制單 IP 取得訂閱頻率",
+      "subscribeTokenLimit": "限制單 Token 取得訂閱頻率",
       "limitCount": "允許次數",
       "limitExpireMin": "冷卻時間（分鐘）"
     },
@@ -429,6 +431,15 @@
       "feature": "功能",
       "payment": "付款方式"
     },
+    "chart": {
+      "tooManyDates": "請選擇 90 天以內的日期範圍。",
+      "tooManyGroups": "分類數量超過 90 組，請先於外掛內彙總或篩選資料。",
+      "incomplete": "圖表資料不完整，請重新整理後再試。",
+      "invalid": "圖表資料格式有誤，請檢查外掛回傳的欄位。",
+      "offline": "目前已離線，恢復連線後請重新整理圖表。",
+      "failed": "無法載入圖表，請重新整理後再試。",
+      "gaps": "所選區間內有 {{days}} 天無資料，圖表已自動留白。"
+    },
     "subtitle": "管理功能外掛與付款外掛的安裝、啟停、升級及參數設定",
     "upload": "上傳外掛 (.zip)",
     "uploadSuccess": "已上傳外掛",
@@ -493,6 +504,33 @@
     "deleteTitle": "移除主題",
     "deleteDesc": "確定要移除主題「{{name}}」嗎？"
   },
+  "appearance": {
+    "userTab": "用戶前台主題",
+    "adminTab": "管理後台主題",
+    "temporary": "目前暫時套用預設外觀，網站設定未變動；可於「管理後台主題」切換其他外觀。",
+    "subtitle": "自訂登入頁與管理後台外觀，不影響各管理員的淺色／深色模式偏好。",
+    "default": "系統預設",
+    "builtIn": "使用後台內建的配色、字體、圓角與陰影。",
+    "upload": "上傳主題 (.json)",
+    "restore": "恢復預設",
+    "light": "淺色",
+    "dark": "深色",
+    "primary": "主色",
+    "background": "背景",
+    "sidebar": "側邊欄",
+    "card": "卡片",
+    "inherit": "沿用內建配色",
+    "partial": "虛線色塊將沿用內建配色",
+    "activated": "已套用管理後台主題",
+    "inUse": "目前套用中",
+    "unknown": "無法確認儲存結果，請確認最新列表後再試。",
+    "invalid": "已隔離異常主題（{{ids}}），請檢查備份檔案。",
+    "missing": "目前套用的主題無法使用，重新載入時將改回內建外觀。請改選其他主題或恢復預設。",
+    "offline": "目前已離線，恢復連線後請重新整理主題列表。",
+    "savedOffline": "已儲存，恢復連線後將重新整理列表。",
+    "savedError": "已儲存，但無法更新列表，請手動重新整理。",
+    "readError": "無法載入管理後台主題，請重新整理後再試。"
+  },
   "error": {
     "404": {
       "title": "頁面不存在",
@@ -504,7 +542,7 @@
     },
     "503": {
       "title": "服務維護中",
-      "description": "面板正在維護或升級，請稍後重新整理。"
+      "description": "系統正在維護或升級，請稍後重新整理。"
     }
   },
   "table": {
@@ -598,7 +636,7 @@
     "installCommandHint": "在目標 Linux 伺服器（支援 systemd 與 Alpine OpenRC）以 root 權限執行：",
     "token": "通訊 Token",
     "tokenTitle": "機器 Token",
-    "tokenHint": "用於 xboard-node-u 與面板建立雙向驗證連線。",
+    "tokenHint": "用於 xboard-node-u 與主站建立雙向驗證連線。",
     "resetToken": "重置 Token",
     "tokenResetSuccess": "Token 已重置",
     "resetTokenTitle": "重置機器 Token",
@@ -757,6 +795,41 @@
     "vlessEncryption": "VLESS 額外加密",
     "generateRealityKeys": "隨機產生 Reality 金鑰對",
     "realityHandshakePortHint": "不填預設 443，Dest 未指定連接埠時才生效",
+    "realityDestProbeHint": "檢測由系統伺服器發起，結果僅供參考，不保證實際節點可連線",
+    "probeRealityDest": "檢測",
+    "probingRealityDest": "檢測中...",
+    "realityProbeInputRequired": "請先輸入 Dest 或 SNI",
+    "realityProbeStatus": {
+      "usable": "可用",
+      "warning": "有警告",
+      "unusable": "不可用"
+    },
+    "realityProbeFields": {
+      "sni": "使用 SNI",
+      "tls": "TLS",
+      "alpn": "ALPN",
+      "keyExchange": "金鑰交換",
+      "cert": "憑證",
+      "validTo": "憑證到期日",
+      "certChain": "憑證鏈"
+    },
+    "realityProbeIssues": {
+      "private_address": "僅支援檢測公開網路目標，本機或內部網路目標請改於節點主機驗證",
+      "resolved_private_address": "網域解析到非公開或保留 IP（例如內部網路 DNS 或代理 Fake-IP），已被安全策略攔截",
+      "dns_failed": "無法解析網域",
+      "timeout": "連線或 TLS 握手逾時",
+      "connect_failed": "無法連線至目標位址或連接埠",
+      "handshake_failed": "無法完成 TLS 握手",
+      "tls_not_1_3": "目標未啟用 TLS 1.3",
+      "alpn_not_h2": "目標未啟用 h2（ALPN），建議改選支援 HTTP/2 的網站",
+      "key_exchange_not_x25519": "金鑰交換未使用 X25519",
+      "cert_expired": "目標憑證已過期",
+      "cert_not_yet_valid": "目標憑證尚未生效",
+      "cert_not_verified": "未驗證憑證鏈，無法確認目標憑證是否受信任",
+      "cert_untrusted": "目標憑證鏈不受系統信任",
+      "sni_mismatch": "目前 SNI 與目標憑證網域不符",
+      "sni_missing": "未指定 SNI（目前目標為 IP 位址）"
+    },
     "generateVlessKeys": "隨機產生 VLESS ENC 金鑰對",
     "keyGenerationFailed": "無法產生金鑰，請再試一次",
     "randomShortId": "隨機產生",

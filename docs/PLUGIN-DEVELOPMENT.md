@@ -2,7 +2,7 @@
 
 管理员在「系统管理 → 插件管理」上传 ZIP，沿用现有卡片安装、启用、配置、升级和卸载。只安装自己审阅过、信任的 PHP 插件。插件在面板进程中运行，可按其实现访问面板数据。
 
-普通插件从[工单事件标记](plugin-examples/TicketMarker)开始。需要管理业务数据时再参考[公告分类](plugin-examples/NoticeCategory)。[三个可上传的包](plugin-examples/README.md)按版本在两端共用。支持范围及两端差异见[验收记录](plugin-examples/VERIFICATION.md)。
+配置与事件可参考[工单事件标记](plugin-examples/TicketMarker)，业务表格参考[公告分类](plugin-examples/NoticeCategory)，只读图表参考[流量趋势](plugin-examples/TrafficTrend)。[三个示例共四个可上传的包](plugin-examples/README.md)。支持范围及版本差异见[验收记录](plugin-examples/VERIFICATION.md)。
 
 ## 1. 包和生命周期
 
@@ -120,13 +120,77 @@ Xboard-u 在 `GET /plugin/getPlugins` 的对应条目里补充 `admin_crud_avail
 
 普通配置保存沿用原管理接口的成功约定。面板已确认业务写入成功但列表刷新失败时，重试只发列表 GET。离线时不排队提交，恢复联网后由管理员确认写入。
 
-## 6. 更新与部署
+## 6. 插件只读图表
+
+Xboard-u 从 v2.5.3 起支持插件只读图表。在 `config.json` 的 `admin_crud` 中为只读页面增加 `chart` 即可。沿用 `admin_menus` 的可选菜单、`api.list` 的 GET 路由、管理员权限和操作日志。安装包可参考[流量趋势](plugin-examples/TrafficTrend/README.md)和[完整声明](plugin-examples/TrafficTrend/config.json)。面板不自动添加统计菜单。
+
+下面的对象就是 `admin_crud.traffic`。如需同一份数据的编辑页，请另声明一个普通表格页面。图表页的 `actions.create`、`actions.edit`、`actions.delete` 均不能为 `true`，即使没有声明表单或写入路由也一样。图表声明无效时只提示该页错误，列表地址不可用时暂停查询。未声明 `chart` 的表格沿用原行为。
+
+```json
+{
+  "title": "流量趋势",
+  "api": { "list": "/plugin/traffic_trend/daily" },
+  "columns": [
+    { "key": "date", "title": "日期", "type": "string" },
+    { "key": "upload", "title": "上传流量", "type": "number" },
+    { "key": "download", "title": "下载流量", "type": "number" },
+    { "key": "total", "title": "总流量", "type": "number" }
+  ],
+  "chart": {
+    "type": "line",
+    "x_axis": "date",
+    "series": ["upload", "download", "total"],
+    "unit": "bytes",
+    "date_range": true
+  }
+}
+```
+
+| 字段 | 约定 |
+| --- | --- |
+| `type` | 必填。`line` 折线、`bar` 柱状、`area` 面积。系列独立绘制，不堆叠 |
+| `x_axis` | 必填。引用已有列键。日期图使用 `string` 列，按 `YYYY-MM-DD` 返回自然日 |
+| `series` | 必填。引用一个或多个互不重复的 `number` 列，不含横轴。图例、颜色、提示按数组顺序，名称取列标题 |
+| `unit` | 可选，整张图共用一个单位。`number` 为默认值。`bytes` 为非负整数字节，`currency` 为整数分，`percent` 直接传百分数。例如 `1073741824` 显示为 `1.00 GB`，`12530` 显示货币符号和 `125.30`，`85.6` 显示 `85.6%` |
+| `date_range` | 可选布尔值，默认 `false`。分类图按返回顺序显示，日期图开启日期选择 |
+
+### 取数与校验
+
+每张图最多 90 个横轴点，三个系列的 30 日趋势也只算 30 个点。直接返回顶层 `data` 数组及整数 `total`，一次给全。数量不符、值无效或超过上限时会提示原因。面板不会自动拼接下一页或截取前 90 行。
+
+- 分类图只传 `current=1&pageSize=90`。横轴接受非空白字符串和有限数字，允许数字 `0`。重名分类各自占一个点。超过 90 类时请在接口中先聚合或筛选。
+- 日期图默认取面板统计时区最近 30 天，含今天。支持近 7 天、近 30 天、本月和自定义。传 `start_date`、`end_date`、`current=1` 和等于首尾在内天数的 `pageSize`。插件需校验日期、顺序、90 天限制及业务留存范围。建议按 `config('app.timezone')` 从首日零点查到结束日的次日零点之前，按自然日推进。
+- 日期图有记录时按天升序，每天恰好一行。某天无记录时保留日期并把该天所有系列显式设为 `null`。全部日期都没有记录时返回 `{"data":[],"total":0}`。有真实上报但值为零时返回数字 `0`。缺字段、部分空值、全是空行、漏日、重复或乱序都会使本次图表无效。
+- 系列传 JSON 数字，不传带引号的数字、布尔值或带单位的文字。分类图没有日期空档，所有系列都需有值。
+
+三个面板统计日的示例请求为 `GET /plugin/traffic_trend/daily?current=1&pageSize=3&start_date=2026-12-25&end_date=2026-12-27`。以下响应依次表示真实零流量、当天没有上报、合计 40 字节。
+
+```json
+{
+  "data": [
+    { "date": "2026-12-25", "upload": 0, "download": 0, "total": 0 },
+    { "date": "2026-12-26", "upload": null, "download": null, "total": null },
+    { "date": "2026-12-27", "upload": 13, "download": 27, "total": 40 }
+  ],
+  "total": 3
+}
+```
+
+### 统计范围与旧版表格
+
+[示例控制器](plugin-examples/TrafficTrend/Controllers/TrafficController.php) 按 `v2_stat_server` 的 `record_type=d` 汇总所有节点原始上传、下载字节，不包含月统计，不乘计费倍率。今天的数值截至当前。示例按面板清理规则取保守的可查区间，可能短于 90 天。按 PHP 的月份进位规则分别从今天和上月最后一天减两个月，取两者中较晚日期的次日作为最早日期。超出范围返回实际可查起止日。
+
+Xboard-u v2.5.2 忽略 `chart`，可用同一份 ZIP 打开四列只读表格。要维持旧版兼容，两个日期参数同时省略时使用默认区间，再按 `current`、`pageSize` 分页，`total` 仍是分页前行数。默认每页 20 行，示例兼容 10、20、50、100、500。旧版列表按原始字节数显示，空档显示横线。
+
+图表缓存按插件、接口、页面和日期区分，沿用管理端 30 秒有效期。手动刷新主动读取，失败后不会用旧图代替新结果。配置修改、升级、禁用和卸载沿用已有插件缓存处理。
+
+## 7. 更新与部署
 
 管理端资源随面板一起部署一次。以后安装使用这些接口的插件，无需为每个插件重新构建管理端。用更高版本 ZIP 覆盖已安装插件时，管理接口保留原成功消息，并追加 `data.code` 便于刷新缓存。旧响应只有消息时，管理端会对照列表，无法唯一确认目标就清除插件业务查询。内置页面缓存保持不变。
 
 ### 部署面板
 
-备份数据库和插件目录，按面板正常更新流程执行数据库迁移。`php artisan xboard:update` 已包含该步骤。手工部署至少执行一次 `php artisan migrate --force`，同步更新管理端资源并重载常驻进程。`v2_plugins` 新增两个可空字段，`migration_names` 记录迁移名，`pending_upgrade` 保存未完成的升级信息。面板迁移时应挂载现有插件目录，以便核对历史迁移。另有一张 `v2_plugin_installs` 表用于记录未完成的安装。安装完成后会删除对应的临时记录。
+备份数据库和插件目录，按面板正常更新流程执行数据库迁移。`php artisan xboard:update` 已包含该步骤。手工部署至少执行一次 `php artisan migrate --force`，同步更新管理端资源并重载常驻进程。v2.5.2 在 `v2_plugins` 中新增两个可空字段，`migration_names` 记录迁移名，`pending_upgrade` 保存未完成的升级信息。面板迁移时应挂载现有插件目录，以便核对历史迁移。另有一张 `v2_plugin_installs` 表用于记录未完成的安装。安装完成后会删除对应的临时记录。v2.5.3 的图表支持沿用现有数据结构。
 
 ### 安装与重试
 

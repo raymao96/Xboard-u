@@ -1,4 +1,5 @@
 import type { PluginItem } from '@/api/plugin';
+import { readChart, type PluginChartSpec } from './chart.ts';
 import { isObject, validFields, type FieldMap, type Values } from './fields.ts';
 
 export interface PluginMenu {
@@ -22,6 +23,7 @@ export interface PluginColumn {
 }
 
 export interface CrudPage {
+  chart?: PluginChartSpec;
   title: string;
   description?: string;
   columns: PluginColumn[];
@@ -117,6 +119,13 @@ export function crudPage(value: unknown, availability: unknown): CrudPage | unde
   const create = actions.create === true;
   const edit = actions.edit === true;
   const remove = actions.delete === true;
+  let chart: PluginChartSpec | undefined;
+  if (Object.hasOwn(value, 'chart')) {
+    // Check original flags before missing routes or form fields can hide a write.
+    if (create || edit || remove) return;
+    chart = readChart(value.chart, columns);
+    if (!chart) return;
+  }
   const id = string(value.id_field);
   const list = endpoint(api.list, allowed.list);
   const save = (create || edit) ? endpoint(api.save, allowed.save) : undefined;
@@ -131,6 +140,7 @@ export function crudPage(value: unknown, availability: unknown): CrudPage | unde
   const writable = Boolean(list && save && form && !issues.includes('form'));
 
   return {
+    ...(chart && { chart }),
     title, description: string(value.description), columns, form: form ?? {}, id, list,
     save: writable ? save : undefined, remove: list && id ? deletion : undefined,
     create: writable && create, edit: writable && edit && Boolean(id), issues,
