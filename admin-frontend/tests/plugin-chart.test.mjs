@@ -57,6 +57,12 @@ test('presets use the panel calendar day across time zones and month boundaries'
   assert.equal(range('Asia/Shanghai', 'month').pageSize, 1);
   assert.equal(range('America/Los_Angeles', 'month').pageSize, 31);
   assert.equal(range('America/Los_Angeles', 30).start_date, '2026-03-02');
+  assert.deepEqual(range('Asia/Shanghai', 90), {
+    current: 1, pageSize: 90, start_date: '2026-01-02', end_date: '2026-04-01',
+  });
+  assert.deepEqual(range('America/Los_Angeles', 90), {
+    current: 1, pageSize: 90, start_date: '2026-01-01', end_date: '2026-03-31',
+  });
 });
 
 test('requests use inclusive dates, keep leap day and reject invalid ranges', () => {
@@ -64,7 +70,10 @@ test('requests use inclusive dates, keep leap day and reject invalid ranges', ()
   const dates = chartRequest({ from, to: new Date(2024, 2, 30) }).dates;
   assert.equal(dates.length, 90);
   assert.equal(dates[59], '2024-02-29');
-  for (const to of [new Date(2024, 2, 31), new Date(2023, 11, 31), new Date(NaN)]) {
+  const fullYear = chartRequest({ from, to: new Date(2024, 11, 31) }).dates;
+  assert.equal(fullYear.length, 366);
+  assert.equal(fullYear[365], '2024-12-31');
+  for (const to of [new Date(2025, 0, 1), new Date(2023, 11, 31), new Date(NaN)]) {
     assert.equal(chartRequest({ from, to }), undefined);
   }
   assert.deepEqual(chartRequest().params, { current: 1, pageSize: 90 });
@@ -90,8 +99,12 @@ test('a partial page, missing dates, duplicates or reordering cannot masquerade 
     assert.deepEqual(data(invalid), { error: 'incomplete' });
   }
   assert.deepEqual(data(rows, 4), { error: 'incomplete' });
-  assert.deepEqual(data(rows, 91), { error: 'tooManyDates' });
+  assert.deepEqual(data(rows, 367), { error: 'tooManyDates' });
   assert.deepEqual(chartData(category, chartRequest(), { rows, total: 91 }), { error: 'tooManyGroups' });
+
+  const yearReq = chartRequest({ from: new Date(2024, 0, 1), to: new Date(2024, 11, 31) });
+  const yearRows = yearReq.dates.map((date, i) => ({ date, upload: i, download: i, total: 2 * i }));
+  assert.equal(chartData(spec, yearReq, { rows: yearRows, total: 366 }).points.length, 366);
 });
 
 test('category order, duplicates, numeric zero and literal column names are preserved', () => {
@@ -133,4 +146,61 @@ test('chart caches remain scoped to the plugin, endpoint, page and date range', 
   ]) {
     assert.notDeepEqual(chartKey(...args.with(index, replacement)), key);
   }
+});
+
+test('optional chart filter parses, preserves backward compatibility and scopes requests and keys', () => {
+  assert.equal(spec.filter, undefined);
+  assert.equal(Object.hasOwn(spec, 'filter'), false);
+
+  const valid = readChart({
+    ...traffic.chart,
+    filter: {
+      param: 'server_id',
+      options_api: '/plugin/traffic_trend/servers',
+      all_label: '全部節點',
+    },
+  }, traffic.columns);
+  assert.deepEqual(valid.filter, {
+    param: 'server_id',
+    optionsApi: '/plugin/traffic_trend/servers',
+    allLabel: '全部節點',
+  });
+
+  const withoutAllLabel = readChart({
+    ...traffic.chart,
+    filter: { param: 'server_id', options_api: '/plugin/traffic_trend/servers' },
+  }, traffic.columns);
+  assert.deepEqual(withoutAllLabel.filter, {
+    param: 'server_id',
+    optionsApi: '/plugin/traffic_trend/servers',
+  });
+
+  for (const invalidFilter of [
+    null,
+    'server_id',
+    { param: '', options_api: '/plugin/traffic_trend/servers' },
+    { param: '   ', options_api: '/plugin/traffic_trend/servers' },
+    { param: 'server_id', options_api: '/server/manage/fetch' },
+    { param: 'server_id', options_api: '/plugin/../secret' },
+    { param: 'server_id', options_api: '/plugin/traffic_trend/servers', all_label: 123 },
+  ]) {
+    assert.equal(readChart({ ...traffic.chart, filter: invalidFilter }, traffic.columns), undefined);
+  }
+
+  const range = { from: new Date(2026, 11, 26), to: new Date(2026, 11, 28) };
+  const unfiltered = chartRequest(range);
+  assert.equal(Object.hasOwn(unfiltered.params, 'server_id'), false);
+  const filtered = chartRequest(range, { param: 'server_id', value: '7' });
+  assert.equal(filtered.params.server_id, '7');
+  assert.deepEqual(chartRequest(range, { param: 'server_id', value: '' }).params, unfiltered.params);
+
+  const keyAll = chartKey(manifest.code, traffic.api.list, 'traffic', unfiltered.params, 'server_id');
+  const keyNode = chartKey(manifest.code, traffic.api.list, 'traffic', filtered.params, 'server_id');
+  const keyOtherParam = chartKey(manifest.code, traffic.api.list, 'traffic', unfiltered.params, 'group_id');
+  assert.notDeepEqual(keyAll, keyNode);
+  assert.notDeepEqual(keyAll, keyOtherParam);
+  assert.deepEqual(
+    chartKey(manifest.code, traffic.api.list, 'traffic', unfiltered.params),
+    ['plugin-crud', manifest.code, traffic.api.list, 'chart', 'traffic', '2026-12-26', '2026-12-28'],
+  );
 });

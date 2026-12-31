@@ -34,7 +34,7 @@ class ResetLog extends Command
     {
         StatUser::where('record_at', '<', strtotime('-2 month', time()))->delete();
         StatUserServer::where('record_at', '<', strtotime('-2 month', time()))->delete();
-        StatServer::where('record_at', '<', strtotime('-2 month', time()))->delete();
+        StatServer::where('record_at', '<', strtotime('-1 year', time()))->delete();
         AdminAuditLog::where('created_at', '<', strtotime('-3 month', time()))->delete();
     }
 }
