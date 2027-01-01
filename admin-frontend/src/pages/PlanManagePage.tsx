@@ -685,6 +685,7 @@ export default function PlanManagePage() {
                     </Button>
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground mt-1.5">{t('plan.tagHint')}</p>
               </div>
 
               <div className="space-y-1.5">

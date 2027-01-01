@@ -945,6 +945,7 @@
     "namePlaceholder": "e.g. Basic Monthly",
     "nameRequired": "Please enter a plan name",
     "tags": "Tags",
+    "tagHint": "Any custom tag triggers the featured blue border & star badge (e.g. Best Value; up to 2 joined with \"・\"). Use 限中國 / 限海外 for TW region filter.",
     "stats": "Users",
     "group": "Permission Group",
     "noGroup": "No Group",
