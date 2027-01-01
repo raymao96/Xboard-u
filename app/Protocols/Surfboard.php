@@ -48,7 +48,8 @@ class Surfboard extends AbstractProtocol
         $lines = [];
         $names = [];
         foreach ($this->servers as $item) {
-            $base = trim(preg_replace('/[\p{Cc},="\[\]#;]/u', ' ', (string) ($item['name'] ?? '')) ?? '');
+            $base = trim(preg_replace('/[\p{Cc},=";]/u', ' ', (string) ($item['name'] ?? '')) ?? '');
+            $base = trim(preg_replace('/^[#;\[\s]+/u', '', $base) ?? '');
             if ($base === '') {
                 $base = 'Node';
             }

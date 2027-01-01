@@ -86,7 +86,8 @@ class Loon extends AbstractProtocol
         $used['PROXY'] = true;
         $nodes = [];
         foreach ($this->servers as $item) {
-            $base = trim(preg_replace('/[\p{Cc},="\[\]#;]/u', ' ', (string) ($item['name'] ?? '')) ?? '');
+            $base = trim(preg_replace('/[\p{Cc},=";]/u', ' ', (string) ($item['name'] ?? '')) ?? '');
+            $base = trim(preg_replace('/^[#;\[\s]+/u', '', $base) ?? '');
             if ($base === '') $base = 'Node';
             $name = $base;
             for ($suffix = 2; isset($used[strtoupper($name)]); $suffix++) {

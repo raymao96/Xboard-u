@@ -48,6 +48,7 @@ class ConfigSave extends FormRequest
         'change_order_event_id' => '',
         'show_info_to_server_enable' => '',
         'show_protocol_to_server_enable' => '',
+        'show_rate_to_server_enable' => '',
         'subscribe_path' => '',
         // server
         'server_token' => 'nullable|min:16',

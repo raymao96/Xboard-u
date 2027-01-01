@@ -258,6 +258,7 @@
   },
   "config": {
     "subtitle": "管理站点基础参数、安全防护、订阅规则、模板、邮件及通知渠道",
+    "loadError": "无法加载系统设置",
     "templateState": {
       "default": "使用默认模板",
       "custom": "使用自定义模板",
@@ -347,6 +348,8 @@
       "surplus": "开启折抵方案",
       "showInfo": "在节点中显示订阅信息",
       "showProtocol": "在节点中显示协议信息",
+      "showRate": "在节点名称中显示倍率",
+      "showRateDesc": "仅非 1x 倍率节点会在订阅名称后方显示 [倍率x]",
       "defaultRemindExpire": "默认开启到期提醒",
       "defaultRemindTraffic": "默认开启流量提醒"
     },

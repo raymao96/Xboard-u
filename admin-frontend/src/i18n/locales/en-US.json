@@ -258,6 +258,7 @@
   },
   "config": {
     "subtitle": "Manage site settings, security, subscriptions, templates, mail and bots",
+    "loadError": "Failed to load system settings",
     "templateState": {
       "default": "Using bundled default",
       "custom": "Using custom template",
@@ -347,6 +348,8 @@
       "surplus": "Enable Proration Credit",
       "showInfo": "Show Subscription Info Node",
       "showProtocol": "Show Protocol in Node Name",
+      "showRate": "Show Rate in Node Name",
+      "showRateDesc": "Only non-1x rate nodes will append [ratex] to the subscription name",
       "defaultRemindExpire": "Default Expiry Reminder",
       "defaultRemindTraffic": "Default Traffic Reminder"
     },

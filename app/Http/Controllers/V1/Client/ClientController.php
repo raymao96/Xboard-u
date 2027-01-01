@@ -73,6 +73,7 @@ class ClientController extends Controller
             filterKeywords: $filterKeywords
         );
 
+        $serversFiltered = $this->addRateToServerName($serversFiltered);
         $this->setSubscribeInfoToServers($serversFiltered, $user, count($servers) - count($serversFiltered));
         $serversFiltered = $this->addPrefixToServerName($serversFiltered);
 
@@ -223,6 +224,44 @@ class ClientController extends Controller
         array_unshift($servers, array_merge($servers[0], [
             'name' => "流量：{$remainingTraffic}",
         ]));
+    }
+
+    private function addRateToServerName(array $servers): array
+    {
+        if (!admin_setting('show_rate_to_server_enable', false)) {
+            return $servers;
+        }
+        return collect($servers)
+            ->map(function (array $server): array {
+                $suffix = $this->getServerRateSuffix($server['rate'] ?? null);
+                if ($suffix === null) {
+                    return $server;
+                }
+                $name = rtrim((string) ($server['name'] ?? ''));
+                if ($name !== '' && str_ends_with($name, $suffix)) {
+                    $server['name'] = $name;
+                    return $server;
+                }
+                $server['name'] = $name === '' ? ltrim($suffix) : $name . $suffix;
+                return $server;
+            })
+            ->all();
+    }
+
+    private function getServerRateSuffix(mixed $rate): ?string
+    {
+        if (!is_numeric($rate)) {
+            return null;
+        }
+        $numericRate = (float) $rate;
+        if (!is_finite($numericRate) || $numericRate < 0 || abs($numericRate - 1.0) < 1e-6) {
+            return null;
+        }
+        $formatted = rtrim(rtrim(number_format($numericRate, 2, '.', ''), '0'), '.');
+        if ($formatted === '' || $formatted === '-0') {
+            $formatted = '0';
+        }
+        return " [{$formatted}x]";
     }
 
     private function addPrefixToServerName(array $servers): array

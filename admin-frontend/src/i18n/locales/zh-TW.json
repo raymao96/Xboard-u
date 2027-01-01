@@ -258,6 +258,7 @@
   },
   "config": {
     "subtitle": "管理網站基礎參數、安全防護、訂閱規則、範本、郵件及通知管道",
+    "loadError": "無法載入系統設定",
     "templateState": {
       "default": "使用預設範本",
       "custom": "使用自訂範本",
@@ -347,6 +348,8 @@
       "surplus": "開啟折抵方案",
       "showInfo": "在節點中顯示訂閱資訊",
       "showProtocol": "在節點中顯示協定資訊",
+      "showRate": "在節點名稱中顯示倍率",
+      "showRateDesc": "僅非 1x 倍率節點會在訂閱名稱後方顯示 [倍率x]",
       "defaultRemindExpire": "預設開啟到期提醒",
       "defaultRemindTraffic": "預設開啟流量提醒"
     },

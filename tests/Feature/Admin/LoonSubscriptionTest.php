@@ -409,5 +409,37 @@ CONF;
         $apiNodelist = $this->get('/api/v1/client/subscribe?token='.$this->user->token.'&nodelist=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
         $this->assertSame($apiLoonNodes, $apiNodelist);
     }
+
+    public function test_node_name_sanitization_keeps_inline_brackets_and_hash_while_blocking_injection(): void
+    {
+        $this->node('TW01 | Relay #Beast [1.1x]', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('[Proxy]Fake', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('#CommentNode', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('  ; # [Leading', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node("Bad,Name=1\"test;line\r\nend", 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('### ; [[[', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+
+        $remoteBody = $this->decodeNodeList(
+            $this->get('/s/'.$this->user->token.'?loon_nodes=1', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent()
+        );
+
+        SubscribeTemplate::setContent('loon', "[General]\n[Proxy]\n\$proxies\n[Proxy Group]\nAll = select,\$proxy_group\n[Rule]\nFINAL,All\n");
+        $inlineBody = $this->get('/s/'.$this->user->token.'?flag=loon', ['User-Agent' => 'Loon/1014'])->assertOk()->getContent();
+
+        foreach ([$remoteBody, $inlineBody] as $body) {
+            $this->assertStringContainsString('TW01 | Relay #Beast [1.1x]=Shadowsocks', $body);
+            $this->assertStringContainsString('Proxy]Fake=Shadowsocks', $body);
+            $this->assertStringContainsString('CommentNode=Shadowsocks', $body);
+            $this->assertStringContainsString('Leading=Shadowsocks', $body);
+            $this->assertStringContainsString('Bad Name 1 test line  end=Shadowsocks', $body);
+            $this->assertStringContainsString('Node=Shadowsocks', $body);
+            $this->assertDoesNotMatchRegularExpression('/^\[Proxy\]Fake=/m', $body);
+            $this->assertDoesNotMatchRegularExpression('/^#CommentNode=/m', $body);
+        }
+        $this->assertStringContainsString(
+            'All = select,TW01 | Relay #Beast [1.1x],Proxy]Fake,CommentNode,Leading,Bad Name 1 test line  end,Node',
+            $inlineBody
+        );
+    }
 }
 

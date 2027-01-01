@@ -446,4 +446,31 @@ CONF;
             $outStatic,
         );
     }
+
+    public function test_node_name_sanitization_keeps_inline_brackets_and_hash_while_blocking_injection(): void
+    {
+        $this->node('TW01 | Relay #Beast [1.1x]', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('[Proxy]Fake', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('#CommentNode', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('  ; # [Leading', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node("Bad,Name=1\"test;line\r\nend", 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+        $this->node('### ; [[[', 'shadowsocks', ['cipher' => 'aes-128-gcm']);
+
+        $body = $this->get('/s/' . $this->user->token . '?flag=surfboard')->assertOk()->getContent();
+        $proxies = $this->proxySection($body);
+        $groups = $this->groupSection($body);
+
+        $this->assertStringContainsString('TW01 | Relay #Beast [1.1x]=ss,', $proxies);
+        $this->assertStringContainsString('Proxy]Fake=ss,', $proxies);
+        $this->assertStringContainsString('CommentNode=ss,', $proxies);
+        $this->assertStringContainsString('Leading=ss,', $proxies);
+        $this->assertStringContainsString('Bad Name 1 test line  end=ss,', $proxies);
+        $this->assertStringContainsString('Node=ss,', $proxies);
+        $this->assertDoesNotMatchRegularExpression('/^\[Proxy\]Fake=/m', $proxies);
+        $this->assertDoesNotMatchRegularExpression('/^#CommentNode=/m', $proxies);
+        $this->assertStringContainsString(
+            'TW01 | Relay #Beast [1.1x], Proxy]Fake, CommentNode, Leading, Bad Name 1 test line  end, Node',
+            $groups
+        );
+    }
 }

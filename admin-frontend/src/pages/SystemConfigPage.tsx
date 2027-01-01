@@ -305,6 +305,22 @@ export default function SystemConfigPage() {
     });
   };
 
+  if (configQuery.isError && !form) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col items-center justify-center gap-3 rounded-lg border px-4 py-12 text-center"
+      >
+        <AlertTriangle className="h-8 w-8 text-destructive" />
+        <p className="text-sm text-muted-foreground">{t('config.loadError')}</p>
+        <Button variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          {t('common.retry')}
+        </Button>
+      </div>
+    );
+  }
+
   if (configQuery.isLoading || !form) {
     return (
       <div className="space-y-4">
@@ -928,6 +944,15 @@ export default function SystemConfigPage() {
                   checked={Boolean(form.subscribe.show_protocol_to_server_enable)}
                   onCheckedChange={(v) =>
                     updateSection('subscribe', { show_protocol_to_server_enable: v })
+                  }
+                />
+                <SwitchRow
+                  id="sub-show-rate"
+                  label={t('config.subscribe.showRate')}
+                  description={t('config.subscribe.showRateDesc')}
+                  checked={Boolean(form.subscribe.show_rate_to_server_enable)}
+                  onCheckedChange={(v) =>
+                    updateSection('subscribe', { show_rate_to_server_enable: v })
                   }
                 />
                 <SwitchRow
