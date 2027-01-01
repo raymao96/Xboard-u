@@ -86,17 +86,39 @@ class MailTemplateDualThemeTest extends TestCase
             ],
         ];
 
+        $expectedLabels = [
+            'default' => [
+                'verify' => '邮箱验证码',
+                'notify' => '站点通知',
+                'remindExpire' => '到期提醒',
+                'remindTraffic' => '流量提醒',
+                'remindTrafficExhausted' => '流量用尽通知',
+                'mailLogin' => '邮件登录',
+            ],
+            'default_tw' => [
+                'verify' => '郵件驗證碼',
+                'notify' => '網站通知',
+                'remindExpire' => '到期提醒',
+                'remindTraffic' => '流量提醒',
+                'remindTrafficExhausted' => '流量用盡通知',
+                'mailLogin' => '郵件登入',
+            ],
+        ];
+
         foreach ($expectedDefaults as $theme => $subjects) {
             $list = $this->callController('list', 'GET', ['theme' => $theme]);
             $this->assertSame(200, $list['status']);
             $this->assertCount(6, $list['body']['data']);
             $names = array_column($list['body']['data'], 'name');
             $this->assertContains('remindTrafficExhausted', $names);
+            $labelsByName = array_column($list['body']['data'], 'label', 'name');
+            $this->assertSame($expectedLabels[$theme], $labelsByName);
 
             foreach ($subjects as $name => $expectedSubject) {
                 $detail = $this->callController('get', 'GET', ['name' => $name, 'theme' => $theme]);
                 $this->assertSame(200, $detail['status']);
                 $this->assertSame($theme, $detail['body']['data']['theme']);
+                $this->assertSame($expectedLabels[$theme][$name], $detail['body']['data']['label']);
                 $this->assertFalse($detail['body']['data']['customized']);
                 $this->assertSame($expectedSubject, $detail['body']['data']['subject']);
                 $this->assertNotEmpty($detail['body']['data']['content']);

@@ -96,6 +96,25 @@ class MailTemplate extends Model
         };
     }
 
+    public static function getLabel(string $name, string $theme = self::DEFAULT_THEME): string
+    {
+        $normalizedTheme = self::normalizeTheme($theme);
+
+        if ($normalizedTheme === 'default_tw') {
+            return match ($name) {
+                'verify' => '郵件驗證碼',
+                'notify' => '網站通知',
+                'remindExpire' => '到期提醒',
+                'remindTraffic' => '流量提醒',
+                'remindTrafficExhausted' => '流量用盡通知',
+                'mailLogin' => '郵件登入',
+                default => self::TEMPLATES[$name]['label'] ?? $name,
+            };
+        }
+
+        return self::TEMPLATES[$name]['label'] ?? $name;
+    }
+
     /**
      * Get template metadata (vars, label) for a given template name.
      */

@@ -27,7 +27,7 @@ class MailTemplateController extends Controller
             $result[] = [
                 'name' => $name,
                 'theme' => $theme,
-                'label' => $meta['label'],
+                'label' => MailTemplate::getLabel($name, $theme),
                 'customized' => $db !== null,
                 'subject' => $db?->subject,
                 'updated_at' => $db?->updated_at?->timestamp,
@@ -57,7 +57,7 @@ class MailTemplateController extends Controller
         return $this->success([
             'name' => $name,
             'theme' => $theme,
-            'label' => $meta['label'],
+            'label' => MailTemplate::getLabel($name, $theme),
             'required_vars' => $meta['required_vars'],
             'optional_vars' => $meta['optional_vars'],
             'customized' => $db !== null,
