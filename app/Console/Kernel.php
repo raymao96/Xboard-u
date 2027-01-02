@@ -50,6 +50,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('ticket:prune-attachments', ['--days' => 90])->daily()->onOneServer()->withoutOverlapping(30);
         // prune expired user login logs
         $schedule->command('logs:prune-user-access', ['--days' => 30])->daily()->onOneServer()->withoutOverlapping(30);
+        // prune completed traffic batch receipts (client + legacy)
+        $schedule->command('traffic:prune-batches', ['--days' => 30])->daily()->onOneServer()->withoutOverlapping(30);
+        // prune failed queue jobs older than 14 days
+        $schedule->command('queue:prune-failed', ['--hours' => 336])->daily()->onOneServer();
         // weekly GeoLite2-City / GeoLite2-ASN update (skips quietly when unconfigured)
         $schedule->command('geoip:update')->weekly()->onOneServer()->withoutOverlapping(30);
         // backup Timing
